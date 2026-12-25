@@ -2,7 +2,7 @@
 
 Blocked by: 04
 
-Status: ready-for-agent
+Status: completed
 
 ## Outcome
 
@@ -25,3 +25,9 @@ Status: ready-for-agent
 ## Out of Scope / Handoff
 
 不做导出 JSONL 和最终浏览器验收收尾（06 票）。请记录 predictor 数据结构、预测/反馈 API、测试页选择器与数据位置，供 06 验证与写文档。合并前合 integration 最新提交。
+
+## Resolution
+
+- Merged `ticket/05-predictor-test` (f8601abffc5026853acbcb1765cb6115ab016781) into `integration/jsonl-labeling-workbench` with merge commit `8573d64453b9c6c616dee7aa30ac2cae6c046065`. No conflicts.
+- Verified on integration with pnpm 12.4.2: `pnpm install --frozen-lockfile` (lockfile up to date), `pnpm test` (17 files passed, 2 skipped; 72 tests passed, 2 skipped — the real-Qwen smoke tests are opt-in and were not run), `pnpm typecheck` (all packages), `pnpm build` (Next.js 16.5.3 production build succeeded). No listeners on 13085/18766/3084/8765.
+- Handoff docs: `docs/predictor-test.md` (predictor data structure, publish/predict/feedback APIs, `/test` workbench and data locations).
