@@ -2,7 +2,7 @@
 
 Blocked by: 03
 
-Status: ready-for-agent
+Status: completed
 
 ## Outcome
 
@@ -28,3 +28,8 @@ Status: ready-for-agent
 ## Out of Scope / Handoff
 
 不在本票发布真正分类器或在线预测（05 票）。请给出 05 可调用的：解析最终标签行集合、保护对列表与冲突校验入口、锚点行、分类器发布必须阻断的条件。合并前把 integration 最新 tip 合入本分支。
+
+## Resolution
+
+- Merged `ticket/04-protected-split` (a9e85016068259aaac4204c2c6c44f99ba0eb483) into `integration/jsonl-labeling-workbench` with merge commit `961023e45a67094a534bc8e76a7e4899cf6cd9af`. No conflicts.
+- Verified on integration with pnpm 12.4.2: `pnpm install --frozen-lockfile` (lockfile up to date), `pnpm test` (13 files passed, 1 skipped; 46 tests passed, 1 skipped — the real-Qwen smoke test is opt-in and was not run), `pnpm typecheck` (all packages), `pnpm build` (Next.js 16.5.3 production build succeeded). No listeners on 13084/18765 or standard ports.
