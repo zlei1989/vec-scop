@@ -1,6 +1,10 @@
 'use client';
 
 import type {
+  AuditLogCategory,
+  AuditLogResponse,
+  CorrectionEntry,
+  ExportSummaryResponse,
   LlmSettingsView,
   MlHealthView,
   PredictorDetail,
@@ -14,14 +18,17 @@ import type {
   TestHistoryFilter,
   TestRecordView,
 } from '@workbench/contracts';
-import useSWR from 'swr';
+import useSWR, { mutate as swrMutate } from 'swr';
 import {
+  apiGetAuditLog,
   apiGetLlmSettings,
   apiGetMlHealth,
   apiGetPredictor,
   apiGetRun,
+  apiGetRunExportSummary,
   apiGetRunReview,
   apiGetSnapshot,
+  apiListCorrections,
   apiListPredictors,
   apiListRuns,
   apiListSnapshots,
@@ -124,6 +131,39 @@ export function useTestRecords(
     () => apiListTestRecords({ filter, predictorId: predictorId ?? undefined }),
     { shouldRetryOnError: false },
   );
+}
+
+/** 票 06：某次运行的标注导出摘要 + 预览（前 20 行）。 */
+export const exportSummaryKey = (runId: string) => ['api:run-export-summary', runId] as const;
+export function useRunExportSummary(runId: string | null | undefined) {
+  return useSWR<ExportSummaryResponse>(
+    runId ? exportSummaryKey(runId) : null,
+    () => apiGetRunExportSummary(runId as string),
+    { shouldRetryOnError: false },
+  );
+}
+
+/** 复核动作改变标签/覆写后，让运行页底部的导出摘要重新验证（key 与 useRunExportSummary 一致）。 */
+export function revalidateExportSummary(runId: string) {
+  return swrMutate(exportSummaryKey(runId));
+}
+
+/** 票 06：统一审计（复核 + 设置/发布/测试/判定/纠错）；category 为 all 表示全部类别。 */
+export const auditLogKey = (category: AuditLogCategory | 'all', limit: number) =>
+  ['api:audit-log', category, limit] as const;
+export function useAuditLog(category: AuditLogCategory | 'all' = 'all', limit = 500) {
+  return useSWR<AuditLogResponse>(
+    auditLogKey(category, limit),
+    () => apiGetAuditLog({ ...(category === 'all' ? {} : { category }), limit }),
+    { shouldRetryOnError: false },
+  );
+}
+
+/** 票 06：独立纠错池（只读；不进入正式导出）。 */
+export function useCorrections() {
+  return useSWR<CorrectionEntry[]>('api:corrections', apiListCorrections, {
+    shouldRetryOnError: false,
+  });
 }
 
 /**

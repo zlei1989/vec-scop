@@ -48,6 +48,7 @@ import {
   shortRunId,
 } from '../_lib/run-ui';
 import { ScatterPlot } from './scatter-plot';
+import { RunExportCard } from './run-export-card';
 import { RunReview } from './run-review';
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'warning' }) {
@@ -705,11 +706,14 @@ export function RunExplorer({ id }: { id: string }) {
       )}
 
       {run.status === 'completed' ? (
-        <RunReview
-          run={run}
-          selectedCluster={selectedCluster}
-          onSelectCluster={setSelectedCluster}
-        />
+        <>
+          <RunReview
+            run={run}
+            selectedCluster={selectedCluster}
+            onSelectCluster={setSelectedCluster}
+          />
+          <RunExportCard runId={run.id} />
+        </>
       ) : null}
 
       <ConfigDetails run={run} />

@@ -1,6 +1,8 @@
 # 票 05：不可变预测版本、在线预测、测试结果页与人工反馈
 
 本文记录票 05 的冻结预测器结构、发布/预测/反馈 API、`/test` 页面与本地数据位置，供票 06 验证与写最终文档使用。
+
+> 票 06 已补齐标注导出、统一审计与独立纠错池页面，并完成真实浏览器验收。最终使用说明见 [README](../README.md)，本次验收记录见 [docs/e2e-acceptance.md](e2e-acceptance.md)。下文 §10 是票 05 结束时的交接记录（保留为历史）。
 聚类运行、加权组合向量、文本构造仍遵循 [docs/ml-service.md](ml-service.md)；有效标签、受保护对与发布门禁遵循
 [docs/labeling-review.md](labeling-review.md) 的票 04 部分。
 
@@ -287,9 +289,11 @@ pnpm exec vitest run apps/web/tests/real-predictor.smoke.test.ts
 - 人工判定「正确」写入测试记录（无纠错条目）；对同版本同输入再次预测，`prediction` 与之前完全一致。
 - 旧的 `apps/web/tests/real-ml.smoke.test.ts`（运行 4 阶段）仍应保持通过。
 
-## 10. 对票 06 的交接与未完成项
+## 10. 对票 06 的交接与未完成项（票 06 已完成，以下保留为历史）
 
-**06 需要做**：导出 JSONL / 测试记录与纠错池的展示或导出 / 真实浏览器从导入到测试页的验收与最终文档（不在本票）。
+> **票 06 完成情况**：导出 JSONL 与 `__labeling` 命名空间、统一审计 `/api/audit` + `/export` 页面、独立纠错池页面、验收夹具与真实浏览器验收均已完成；见 README 与 [docs/e2e-acceptance.md](e2e-acceptance.md)。
+
+**06 需要做**：导出 JSONL / 测试记录与纠错池的展示或导出 / 真实浏览器从导入到测试页的验收与最终文档（不在本票；已由票 06 完成）。
 本票没有实现导出、没有做最终浏览器验收，也没有改 `.scratch` 的 spec/tickets。
 
 可供 06 复用/检查的点：

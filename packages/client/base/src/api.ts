@@ -1,9 +1,12 @@
 import type {
   AuditEventsResponse,
+  AuditLogCategory,
+  AuditLogResponse,
   CorrectionEntry,
   CorrectionListResponse,
   CreateRunRequest,
   EffectiveLabelsResponse,
+  ExportSummaryResponse,
   ImportSnapshotRequest,
   LlmSettingsResponse,
   LlmSettingsUpdate,
@@ -212,4 +215,32 @@ export async function apiRecordTestFeedback(
 export async function apiListCorrections(): Promise<CorrectionEntry[]> {
   const body = await httpJson<CorrectionListResponse>('/api/corrections');
   return body.corrections;
+}
+
+/** ---------- 票 06：标注导出与统一审计 ---------- */
+
+/** 导出的 JSONL 下载地址（GET 会返回 attachment；页面用普通链接即可）。 */
+export function runExportDownloadUrl(runId: string): string {
+  return `/api/runs/${encodeURIComponent(runId)}/export`;
+}
+
+export async function apiGetRunExportSummary(runId: string): Promise<ExportSummaryResponse> {
+  return httpJson<ExportSummaryResponse>(
+    `/api/runs/${encodeURIComponent(runId)}/export?summary=1`,
+  );
+}
+
+export async function apiGetAuditLog(options?: {
+  category?: AuditLogCategory;
+  snapshotId?: string;
+  runId?: string;
+  limit?: number;
+}): Promise<AuditLogResponse> {
+  const params = new URLSearchParams();
+  if (options?.category) params.set('category', options.category);
+  if (options?.snapshotId) params.set('snapshotId', options.snapshotId);
+  if (options?.runId) params.set('runId', options.runId);
+  if (options?.limit !== undefined) params.set('limit', String(options.limit));
+  const query = params.toString();
+  return httpJson<AuditLogResponse>(`/api/audit${query ? `?${query}` : ''}`);
 }

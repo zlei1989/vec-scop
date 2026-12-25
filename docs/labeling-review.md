@@ -1,6 +1,8 @@
 # 票 03：簇抽样、LLM 标签建议与人工复核
 
 本文记录票 03 的复核数据形状、抽样与 LLM 调用语义、公开 API，以及票 04/05 需要复用的入口。
+
+> 票 06 已补齐标注导出、统一审计与真实浏览器验收；最终说明见 [README](../README.md)，验收证据见 [docs/e2e-acceptance.md](e2e-acceptance.md)。
 计算服务、缓存制品、运行记录仍遵循 [docs/ml-service.md](ml-service.md)；本票不修改运行配置与聚类制品。
 
 ## 1. 边界与文件

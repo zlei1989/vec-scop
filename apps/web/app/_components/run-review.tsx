@@ -1,6 +1,11 @@
 'use client';
 
-import { apiApplyReviewAction, apiPreviewRunSplit, useRunReview } from '@workbench/base';
+import {
+  apiApplyReviewAction,
+  apiPreviewRunSplit,
+  revalidateExportSummary,
+  useRunReview,
+} from '@workbench/base';
 import type {
   AuditAction,
   AuditEvent,
@@ -12,6 +17,7 @@ import type {
   ReviewAction,
   ReviewSample,
   ReviewSubgroup,
+  RowOverride,
   RunDetail,
   RunReviewView,
   SampleReason,
@@ -565,6 +571,7 @@ function ClusterReviewPanel({
   view,
   labels,
   subgroups,
+  overrides,
   llm,
   busy,
   actionError,
@@ -574,6 +581,7 @@ function ClusterReviewPanel({
   view: ClusterReviewView;
   labels: LabelDefinition[];
   subgroups: ReviewSubgroup[];
+  overrides: RowOverride[];
   llm: RunReviewView['llm'];
   busy: string | null;
   actionError: string | null;
@@ -907,6 +915,15 @@ function ClusterReviewPanel({
         ) : null}
       </section>
 
+      <ClusterMemberOverridePanel
+        run={run}
+        clusterId={clusterId}
+        labels={labels}
+        overrides={overrides}
+        busy={busy}
+        onAction={onAction}
+      />
+
       <SplitPanel
         runId={run.id}
         clusterId={clusterId}
@@ -1132,6 +1149,179 @@ function ClusterReviewPanel({
         ) : null}
       </section>
     </div>
+  );
+}
+
+/**
+ * 票 06 验收暴露的缺口修复：非噪声簇里的个别成员此前只能在噪声面板处理，
+ * 混入无关行的簇无法在界面上显式未归类。这里提供最小可用的成员行级覆写
+ * （显式未归类 / 改标到已有标签 / 清除覆写），仍然调用既有的 override-row 动作。
+ */
+function ClusterMemberOverridePanel({
+  run,
+  clusterId,
+  labels,
+  overrides,
+  busy,
+  onAction,
+}: {
+  run: RunDetail;
+  clusterId: number;
+  labels: LabelDefinition[];
+  overrides: RowOverride[];
+  busy: string | null;
+  onAction: (action: ReviewAction, key: string) => Promise<boolean>;
+}) {
+  const members = useMemo(
+    () =>
+      run.points
+        .filter((point) => point.cluster === clusterId)
+        .sort((left, right) => left.lineNumber - right.lineNumber),
+    [run.points, clusterId],
+  );
+  const memberLines = useMemo(() => new Set(members.map((member) => member.lineNumber)), [members]);
+  const applied = overrides.filter((override) => memberLines.has(override.lineNumber));
+  const labelName = (labelId: string | null): string =>
+    labelId === null ? '显式未归类' : (labels.find((label) => label.id === labelId)?.name ?? labelId);
+  const [lineChoice, setLineChoice] = useState<number | ''>('');
+  const [labelChoice, setLabelChoice] = useState<string>('unclassified');
+  const [note, setNote] = useState('');
+
+  useEffect(() => {
+    setLineChoice('');
+    setLabelChoice('unclassified');
+    setNote('');
+  }, [clusterId]);
+
+  const chosenLine =
+    lineChoice !== '' && memberLines.has(lineChoice) ? lineChoice : (members[0]?.lineNumber ?? '');
+  const busyKey = `member-override:${clusterId}:${chosenLine}`;
+
+  return (
+    <details className="rounded-xl border border-border-subtle bg-background/45 px-3.5 py-3">
+      <summary className="cursor-pointer select-none text-[12.5px] font-semibold text-foreground">
+        行级覆写：把本簇个别成员改标或显式未归类（已覆写 {applied.length} 条）
+      </summary>
+      <p className="mt-1.5 text-[12px] leading-5 text-muted-foreground">
+        簇整体接受标签后，混入的无关/边界行可在这里显式未归类（<code>labelId=null</code>，最终标签为空、不会进入训练），或改标到已有标签。行级覆写优先于簇/子组标签，按来源行号保留并写入审计。
+      </p>
+      {applied.length > 0 ? (
+        <ul className="mt-2 space-y-1.5">
+          {applied.map((override) => {
+            const clearKey = `member-clear:${clusterId}:${override.lineNumber}`;
+            return (
+              <li
+                key={override.lineNumber}
+                className="flex flex-wrap items-center gap-2 rounded-lg border border-border-subtle bg-background/60 px-2.5 py-1.5 text-[12px]"
+              >
+                <span className="font-medium text-foreground">行 {override.lineNumber}</span>
+                <Badge tone={override.labelId === null ? 'warning' : 'success'}>
+                  {labelName(override.labelId)}
+                </Badge>
+                {override.note ? (
+                  <span className="text-[11.5px] text-muted-foreground">备注：{override.note}</span>
+                ) : null}
+                <Button
+                  variant="ghost"
+                  className="ml-auto h-7 px-2 text-[11.5px]"
+                  disabled={busy !== null}
+                  onClick={() =>
+                    void onAction(
+                      {
+                        action: 'clear-row-override',
+                        lineNumber: override.lineNumber,
+                        note: '清除成员行级覆写（恢复簇标签或未标注）',
+                      },
+                      clearKey,
+                    )
+                  }
+                >
+                  {busy === clearKey ? <Loader2 className="animate-spin" /> : <X />}
+                  清除覆写
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {members.length === 0 ? (
+        <p className="mt-2 text-[12px] text-muted-foreground">这个簇没有成员。</p>
+      ) : (
+        <div className="mt-2.5 flex flex-wrap items-end gap-2">
+          <div className="min-w-[230px] max-w-full">
+            <Label htmlFor={`member-line-${clusterId}`} className="text-[11.5px] text-muted-foreground">
+              成员行
+            </Label>
+            <select
+              id={`member-line-${clusterId}`}
+              value={chosenLine === '' ? '' : String(chosenLine)}
+              onChange={(event) =>
+                setLineChoice(event.target.value === '' ? '' : Number(event.target.value))
+              }
+              className="mt-1 h-8 w-full rounded-lg border border-border bg-surface px-2 text-[12px] text-foreground"
+            >
+              {members.map((member) => (
+                <option key={member.lineNumber} value={member.lineNumber}>
+                  行 {member.lineNumber} · {member.preview.slice(0, 42)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="min-w-[180px]">
+            <Label htmlFor={`member-label-${clusterId}`} className="text-[11.5px] text-muted-foreground">
+              改为
+            </Label>
+            <select
+              id={`member-label-${clusterId}`}
+              value={labelChoice}
+              onChange={(event) => setLabelChoice(event.target.value)}
+              className="mt-1 h-8 w-full rounded-lg border border-border bg-surface px-2 text-[12px] text-foreground"
+            >
+              <option value="unclassified">显式未归类（labelId = null）</option>
+              {labels.map((label) => (
+                <option key={label.id} value={label.id}>
+                  {label.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="min-w-[160px] flex-1">
+            <Label
+              htmlFor={`member-override-note-${clusterId}`}
+              className="text-[11.5px] text-muted-foreground"
+            >
+              原因 / 备注（写入审计）
+            </Label>
+            <Input
+              id={`member-override-note-${clusterId}`}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder="例如：无关文本，不进入支付标签训练"
+              className="mt-1 h-8 text-[12px]"
+            />
+          </div>
+          <Button
+            variant="outline"
+            className="h-8 px-2.5 text-[12px]"
+            disabled={busy !== null || chosenLine === ''}
+            onClick={() =>
+              void onAction(
+                {
+                  action: 'override-row',
+                  lineNumber: Number(chosenLine),
+                  labelId: labelChoice === 'unclassified' ? null : labelChoice,
+                  note: optionalNote(note),
+                },
+                busyKey,
+              )
+            }
+          >
+            {busy === busyKey ? <Loader2 className="animate-spin" /> : <Check />}
+            应用行级覆写
+          </Button>
+        </div>
+      )}
+    </details>
   );
 }
 
@@ -2284,6 +2474,8 @@ export function RunReview({
     try {
       const next = await apiApplyReviewAction(run.id, action);
       await mutate(next, { revalidate: false });
+      // 标签/覆写/保护变化会影响导出摘要：复核动作成功后让运行页底部的导出卡片自动刷新。
+      void revalidateExportSummary(run.id);
       return true;
     } catch (caught) {
       setActionError(caught instanceof Error ? caught.message : '操作失败，请稍后再试。');
@@ -2465,6 +2657,7 @@ export function RunReview({
                       view={view}
                       labels={review.labels}
                       subgroups={review.subgroups}
+                      overrides={review.overrides}
                       llm={review.llm}
                       busy={busy}
                       actionError={actionError}

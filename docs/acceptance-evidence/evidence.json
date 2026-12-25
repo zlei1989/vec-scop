@@ -1,0 +1,474 @@
+{
+  "runId": "run_38f50777-e246-470f-8708-f25aafb81203",
+  "snapshotId": "snap_7c8d09b2-17f9-456f-83f6-4617600be824",
+  "clusterCount": 2,
+  "noiseCount": 0,
+  "runStatus": "completed",
+  "runRevision": 28,
+  "labels": [
+    {
+      "id": "label_c8548501-f8a3-47f5-bfba-9157555ca0b0",
+      "name": "支付产品资料",
+      "definition": "支付产品资料：功能介绍、费率、适用场景、开通流程与使用指引。"
+    },
+    {
+      "id": "label_5706f159-b4cd-45bd-92d9-5a3a6de8350f",
+      "name": "支付项目开发",
+      "definition": "支付项目开发类文档：需求分析、接口联调、开发排期、里程碑、测试验收与上线实施。 人工复核补充：包含接口联调清单与验收记录。"
+    }
+  ],
+  "clusters": [
+    {
+      "id": 0,
+      "labelId": "label_c8548501-f8a3-47f5-bfba-9157555ca0b0"
+    },
+    {
+      "id": 1,
+      "labelId": "label_5706f159-b4cd-45bd-92d9-5a3a6de8350f"
+    }
+  ],
+  "protection": {
+    "blocking": false,
+    "pairs": [
+      {
+        "id": "pair_8221dc65-5a16-4f1b-8bbf-1d8dfac94e36",
+        "sides": [
+          {
+            "labelName": "支付产品资料",
+            "anchors": [
+              2
+            ]
+          },
+          {
+            "labelName": "支付项目开发",
+            "anchors": [
+              16
+            ]
+          }
+        ]
+      }
+    ],
+    "conflicts": 0,
+    "confirmedRowCount": 24,
+    "confirmedLabelCount": 2
+  },
+  "predictor": {
+    "id": "pred_064c4b2d-68e7-45b0-8e30-4a220747370f",
+    "labelCount": 2,
+    "trainingRowCount": 24,
+    "thresholds": {
+      "acceptThreshold": 0.730431,
+      "minGap": 0.101904,
+      "provisional": false,
+      "source": "loo-validation",
+      "reason": null
+    },
+    "validation": {
+      "method": "leave-one-out",
+      "evaluatedCount": 24,
+      "correctTop1Count": 24,
+      "accuracy": 1,
+      "separability": 1
+    },
+    "anchorChecks": [
+      {
+        "pairId": "pair_8221dc65-5a16-4f1b-8bbf-1d8dfac94e36",
+        "lineNumber": 2,
+        "expectedLabelId": "label_c8548501-f8a3-47f5-bfba-9157555ca0b0",
+        "expectedLabelName": "支付产品资料",
+        "predictedStatus": "classified",
+        "predictedLabelId": "label_c8548501-f8a3-47f5-bfba-9157555ca0b0",
+        "predictedLabelName": "支付产品资料",
+        "score": 0.925903,
+        "gap": 0.31505,
+        "passed": true
+      },
+      {
+        "pairId": "pair_8221dc65-5a16-4f1b-8bbf-1d8dfac94e36",
+        "lineNumber": 16,
+        "expectedLabelId": "label_5706f159-b4cd-45bd-92d9-5a3a6de8350f",
+        "expectedLabelName": "支付项目开发",
+        "predictedStatus": "classified",
+        "predictedLabelId": "label_5706f159-b4cd-45bd-92d9-5a3a6de8350f",
+        "predictedLabelName": "支付项目开发",
+        "score": 0.840928,
+        "gap": 0.230075,
+        "passed": true
+      }
+    ],
+    "taxonomy": [
+      {
+        "labelName": "支付产品资料",
+        "sampleCount": 12
+      },
+      {
+        "labelName": "支付项目开发",
+        "sampleCount": 12
+      }
+    ],
+    "protectedPairs": [
+      {
+        "pairId": "pair_8221dc65-5a16-4f1b-8bbf-1d8dfac94e36",
+        "sides": [
+          {
+            "labelId": "label_c8548501-f8a3-47f5-bfba-9157555ca0b0",
+            "labelName": "支付产品资料",
+            "anchors": [
+              2
+            ]
+          },
+          {
+            "labelId": "label_5706f159-b4cd-45bd-92d9-5a3a6de8350f",
+            "labelName": "支付项目开发",
+            "anchors": [
+              16
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "testRecords": [
+    {
+      "id": "tr_975e5689-e3d5-47c7-bbdb-71d9810aa991",
+      "createdAt": "2026-12-25T16:25:33.946Z",
+      "fields": {
+        "content": "本文档介绍支付产品的功能、费率、适用场景和开通使用步骤。",
+        "docType": "项目开发"
+      },
+      "status": "ambiguous",
+      "candidates": [
+        {
+          "labelId": "label_5706f159-b4cd-45bd-92d9-5a3a6de8350f",
+          "labelName": "支付项目开发",
+          "score": 0.781231
+        },
+        {
+          "labelId": "label_c8548501-f8a3-47f5-bfba-9157555ca0b0",
+          "labelName": "支付产品资料",
+          "score": 0.741073
+        }
+      ],
+      "gap": 0.040158,
+      "acceptThreshold": 0.730431,
+      "minGap": 0.101904,
+      "provisional": false,
+      "protectedPairWarning": true,
+      "evidence": [
+        {
+          "lineNumber": 16,
+          "labelName": "支付项目开发",
+          "similarity": 0.781231
+        },
+        {
+          "lineNumber": 24,
+          "labelName": "支付项目开发",
+          "similarity": 0.763497
+        },
+        {
+          "lineNumber": 17,
+          "labelName": "支付项目开发",
+          "similarity": 0.761845
+        }
+      ],
+      "judgement": {
+        "verdict": "wrong-label",
+        "correctedLabelName": "支付产品资料",
+        "newLabelName": null,
+        "note": "验收：故意把 docType 误填为「项目开发」，正文实际是支付产品资料，主标签应为支付产品资料。"
+      }
+    },
+    {
+      "id": "tr_002d6996-b140-41f0-94ef-670c13d467c8",
+      "createdAt": "2026-12-25T16:25:20.971Z",
+      "fields": {
+        "content": "今天上海天气晴朗，最高气温二十六度。",
+        "docType": "其他"
+      },
+      "status": "unknown",
+      "candidates": [
+        {
+          "labelId": "label_5706f159-b4cd-45bd-92d9-5a3a6de8350f",
+          "labelName": "支付项目开发",
+          "score": 0.413358
+        },
+        {
+          "labelId": "label_c8548501-f8a3-47f5-bfba-9157555ca0b0",
+          "labelName": "支付产品资料",
+          "score": 0.412208
+        }
+      ],
+      "gap": 0.00115,
+      "acceptThreshold": 0.730431,
+      "minGap": 0.101904,
+      "provisional": false,
+      "protectedPairWarning": true,
+      "evidence": [
+        {
+          "lineNumber": 18,
+          "labelName": "支付项目开发",
+          "similarity": 0.413358
+        },
+        {
+          "lineNumber": 12,
+          "labelName": "支付产品资料",
+          "similarity": 0.412208
+        },
+        {
+          "lineNumber": 8,
+          "labelName": "支付产品资料",
+          "similarity": 0.409638
+        }
+      ],
+      "judgement": {
+        "verdict": "new-category",
+        "correctedLabelName": null,
+        "newLabelName": "天气资讯",
+        "note": "验收：无关天气句，更像天气资讯，不属于支付产品或项目开发。"
+      }
+    },
+    {
+      "id": "tr_885b47b9-964a-4a53-80a5-a696fbf6894d",
+      "createdAt": "2026-12-25T16:25:09.834Z",
+      "fields": {
+        "content": "本项目开发方案包含需求分析、接口联调、开发排期、里程碑、测试验收和上线实施。",
+        "docType": "项目开发"
+      },
+      "status": "classified",
+      "candidates": [
+        {
+          "labelId": "label_5706f159-b4cd-45bd-92d9-5a3a6de8350f",
+          "labelName": "支付项目开发",
+          "score": 0.88373
+        },
+        {
+          "labelId": "label_c8548501-f8a3-47f5-bfba-9157555ca0b0",
+          "labelName": "支付产品资料",
+          "score": 0.521692
+        }
+      ],
+      "gap": 0.362038,
+      "acceptThreshold": 0.730431,
+      "minGap": 0.101904,
+      "provisional": false,
+      "protectedPairWarning": false,
+      "evidence": [
+        {
+          "lineNumber": 13,
+          "labelName": "支付项目开发",
+          "similarity": 0.88373
+        },
+        {
+          "lineNumber": 14,
+          "labelName": "支付项目开发",
+          "similarity": 0.881241
+        },
+        {
+          "lineNumber": 23,
+          "labelName": "支付项目开发",
+          "similarity": 0.86188
+        }
+      ],
+      "judgement": {
+        "verdict": "correct",
+        "correctedLabelName": null,
+        "newLabelName": null,
+        "note": "验收：留出项目句已分类且主标签正确，证据来自支付项目开发。"
+      }
+    },
+    {
+      "id": "tr_a275a23e-4f4e-4311-9194-88292210f98e",
+      "createdAt": "2026-12-25T16:24:53.242Z",
+      "fields": {
+        "content": "本文档介绍支付产品的功能、费率、适用场景和开通使用步骤。",
+        "docType": "产品资料"
+      },
+      "status": "classified",
+      "candidates": [
+        {
+          "labelId": "label_c8548501-f8a3-47f5-bfba-9157555ca0b0",
+          "labelName": "支付产品资料",
+          "score": 0.934086
+        },
+        {
+          "labelId": "label_5706f159-b4cd-45bd-92d9-5a3a6de8350f",
+          "labelName": "支付项目开发",
+          "score": 0.587648
+        }
+      ],
+      "gap": 0.346438,
+      "acceptThreshold": 0.730431,
+      "minGap": 0.101904,
+      "provisional": false,
+      "protectedPairWarning": false,
+      "evidence": [
+        {
+          "lineNumber": 12,
+          "labelName": "支付产品资料",
+          "similarity": 0.934086
+        },
+        {
+          "lineNumber": 8,
+          "labelName": "支付产品资料",
+          "similarity": 0.892969
+        },
+        {
+          "lineNumber": 2,
+          "labelName": "支付产品资料",
+          "similarity": 0.890365
+        }
+      ],
+      "judgement": {
+        "verdict": "correct",
+        "correctedLabelName": null,
+        "newLabelName": null,
+        "note": "验收：留出产品句已分类且主标签正确，证据来自支付产品资料。"
+      }
+    }
+  ],
+  "corrections": [
+    {
+      "schemaVersion": 1,
+      "kind": "correction",
+      "id": "cor_237a65fd-565b-4975-b247-d6874239f306",
+      "createdAt": "2026-12-25T16:26:38.725Z",
+      "testRecordId": "tr_975e5689-e3d5-47c7-bbdb-71d9810aa991",
+      "judgementId": "jdg_536e3a6a-3930-4f70-bf6a-4ae1d409c8c2",
+      "predictorId": "pred_064c4b2d-68e7-45b0-8e30-4a220747370f",
+      "predictorCreatedAt": "2026-12-25T16:24:35.128Z",
+      "verdict": "wrong-label",
+      "inputFields": {
+        "content": "本文档介绍支付产品的功能、费率、适用场景和开通使用步骤。",
+        "docType": "项目开发"
+      },
+      "predictedStatus": "ambiguous",
+      "predictedLabelId": "label_5706f159-b4cd-45bd-92d9-5a3a6de8350f",
+      "predictedLabelName": "支付项目开发",
+      "correctedLabelId": "label_c8548501-f8a3-47f5-bfba-9157555ca0b0",
+      "correctedLabelName": "支付产品资料",
+      "newLabelName": null,
+      "note": "验收：故意把 docType 误填为「项目开发」，正文实际是支付产品资料，主标签应为支付产品资料。",
+      "status": "pending"
+    },
+    {
+      "schemaVersion": 1,
+      "kind": "correction",
+      "id": "cor_f305792c-89fe-4d73-9aa1-c6459da2fd9f",
+      "createdAt": "2026-12-25T16:25:25.626Z",
+      "testRecordId": "tr_002d6996-b140-41f0-94ef-670c13d467c8",
+      "judgementId": "jdg_499ddfe7-a41f-44a7-85d6-b6e7c3907db4",
+      "predictorId": "pred_064c4b2d-68e7-45b0-8e30-4a220747370f",
+      "predictorCreatedAt": "2026-12-25T16:24:35.128Z",
+      "verdict": "new-category",
+      "inputFields": {
+        "content": "今天上海天气晴朗，最高气温二十六度。",
+        "docType": "其他"
+      },
+      "predictedStatus": "unknown",
+      "predictedLabelId": "label_5706f159-b4cd-45bd-92d9-5a3a6de8350f",
+      "predictedLabelName": "支付项目开发",
+      "correctedLabelId": null,
+      "correctedLabelName": null,
+      "newLabelName": "天气资讯",
+      "note": "验收：无关天气句，更像天气资讯，不属于支付产品或项目开发。",
+      "status": "pending"
+    }
+  ],
+  "audit": {
+    "total": 25,
+    "byCategory": {
+      "feedback": 4,
+      "correction": 2,
+      "test": 4,
+      "publish": 1,
+      "review": 13,
+      "settings": 1
+    }
+  },
+  "exportSummary": {
+    "schemaVersion": 1,
+    "namespace": "__labeling",
+    "runId": "run_38f50777-e246-470f-8708-f25aafb81203",
+    "snapshotId": "snap_7c8d09b2-17f9-456f-83f6-4617600be824",
+    "snapshotFilename": "acceptance.jsonl",
+    "runRevision": 28,
+    "runStatus": "completed",
+    "exportedAt": "2026-12-25T16:28:40.204Z",
+    "recordCount": 26,
+    "inRunCount": 26,
+    "statusCounts": {
+      "confirmed": 24,
+      "suggestionOnly": 0,
+      "unlabeled": 2,
+      "noise": 0
+    },
+    "labels": [
+      {
+        "labelId": "label_c8548501-f8a3-47f5-bfba-9157555ca0b0",
+        "labelName": "支付产品资料",
+        "count": 12
+      },
+      {
+        "labelId": "label_5706f159-b4cd-45bd-92d9-5a3a6de8350f",
+        "labelName": "支付项目开发",
+        "count": 12
+      }
+    ],
+    "jsonlBytes": 29920,
+    "jsonlSha256": "06070e6b690eef876fc58442981877fa494bb78b18f2560399841cf8f7f3e29f",
+    "previewLimit": 20
+  },
+  "overview": {
+    "labels": [
+      "支付产品资料",
+      "支付项目开发"
+    ]
+  },
+  "runConfig": {
+    "snapshotId": "snap_7c8d09b2-17f9-456f-83f6-4617600be824",
+    "views": [
+      {
+        "name": "内容视角",
+        "fields": [
+          "content"
+        ],
+        "weight": 1,
+        "id": "view_1"
+      },
+      {
+        "name": "文档形态视角",
+        "fields": [
+          "docType"
+        ],
+        "weight": 1,
+        "id": "view_2"
+      }
+    ],
+    "seed": 42,
+    "model": {
+      "id": "Qwen/Qwen3-Embedding-0.6B",
+      "device": "cuda",
+      "dtype": "bfloat16",
+      "batchSize": 4,
+      "maxCharsPerView": 1200
+    },
+    "umap": {
+      "nNeighbors": 15,
+      "minDist": 0.1,
+      "nComponents": 10,
+      "metric": "cosine"
+    },
+    "visualization": {
+      "nNeighbors": 15,
+      "minDist": 0.15,
+      "metric": "cosine"
+    },
+    "hdbscan": {
+      "minClusterSize": 4,
+      "minSamples": 2,
+      "clusterSelectionMethod": "eom",
+      "clusterSelectionEpsilon": 0,
+      "allowSingleCluster": false
+    }
+  }
+}

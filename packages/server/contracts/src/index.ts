@@ -6,6 +6,8 @@ export * from './ml';
 export * from './runs';
 export * from './review';
 export * from './predictors';
+export * from './audit';
+export * from './exports';
 
 export const JsonObjectSchema = z.record(z.string(), z.unknown());
 export type JsonObject = z.infer<typeof JsonObjectSchema>;

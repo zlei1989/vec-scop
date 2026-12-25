@@ -9,6 +9,7 @@ import {
   writeStoredLlmSettings,
   type StoredLlmSettings,
 } from '@workbench/core';
+import { appendSystemAudit } from './audit';
 
 /** 服务端调用 LLM 时使用的真实连接信息；不要序列化到响应、日志或导出。 */
 export interface LlmConnection {
@@ -53,6 +54,25 @@ export function saveLlmSettings(input: LlmSettingsUpdate): LlmSettingsView {
     updatedAt: new Date().toISOString(),
   };
   writeStoredLlmSettings(next);
+  const apiKeyChanged = next.apiKey !== current.apiKey;
+  // 审计只记录配置的非敏感部分与「密钥是否发生变化」，绝不记录明文 Key。
+  appendSystemAudit({
+    category: 'settings',
+    action: 'settings-updated',
+    target: 'LLM 设置',
+    summary:
+      `LLM 设置已更新：模型「${next.model || '（空）'}」，Base URL ${next.baseUrl || '（空）'}，` +
+      `API Key ${apiKeyChanged ? (next.apiKey.length > 0 ? '已更换' : '已清空') : '未变'}。`,
+    detail: {
+      baseUrl: next.baseUrl,
+      model: next.model,
+      previousBaseUrl: current.baseUrl,
+      previousModel: current.model,
+      apiKeyConfigured: next.apiKey.length > 0,
+      apiKeyChanged,
+      apiKeyCleared: Boolean(parsed.clearApiKey),
+    },
+  });
   return toView(next);
 }
 
