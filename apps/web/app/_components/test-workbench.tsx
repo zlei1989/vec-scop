@@ -101,9 +101,13 @@ function PredictorInfoCard({ predictor }: { predictor: PredictorDetail }) {
             <Badge tone="outline">{predictor.labelCount} 个标签</Badge>
             <Badge tone="outline">{predictor.trainingRowCount} 条确认训练样本</Badge>
             {thresholds.provisional ? (
-              <Badge tone="warning">暂定 · 需人工确认</Badge>
+              <Badge tone="warning">
+                {thresholds.source === 'training-loo-diagnostic'
+                  ? '暂定 · 训练内诊断（非独立验证）'
+                  : '暂定 · 未校准（默认阈值）'}
+              </Badge>
             ) : (
-              <Badge tone="success">留一验证已校准</Badge>
+              <Badge tone="success">独立验证已校准</Badge>
             )}
             {predictor.protectedPairs.length > 0 ? (
               <Badge tone="info">{predictor.protectedPairs.length} 对受保护标签</Badge>
@@ -139,9 +143,9 @@ function PredictorInfoCard({ predictor }: { predictor: PredictorDetail }) {
           <div>
             <dt className="text-muted-foreground">阈值来源</dt>
             <dd>
-              {thresholds.provisional
-                ? '暂定：默认阈值'
-                : `留一验证 ${validation.correctTop1Count}/${validation.evaluatedCount} 条 top1 命中`}
+              {thresholds.source === 'training-loo-diagnostic'
+                ? `训练内留一诊断（非独立验证）${validation.correctTop1Count}/${validation.evaluatedCount} 条 top1 命中`
+                : '未校准：使用暂定默认值'}
             </dd>
           </div>
           <div>
@@ -154,13 +158,16 @@ function PredictorInfoCard({ predictor }: { predictor: PredictorDetail }) {
             {thresholds.reason}
           </Alert>
         ) : null}
-        {!thresholds.provisional ? (
-          <p className="text-[12px] text-muted-foreground">
-            阈值由留一验证（每条确认样本排除自身后预测自己）确定：接受阈值在验证集的同标签匹配分与跨标签匹配分之间选 Youden J 最大处；
-            最小间隔取正确 top1 样本的 top1−top2 最小值 × 0.5 余量（新输入通常略近第二名）。验证准确率{' '}
-            {validation.accuracy === null ? '—' : formatPercent(validation.accuracy)}。匹配分是余弦相似度，不是概率。
-          </p>
-        ) : null}
+        <p className="text-[12px] leading-5 text-muted-foreground">
+          当前没有样本被排除在拟合之外的独立验证流程。{thresholds.source === 'training-loo-diagnostic'
+            ? '这里的数值阈值来自训练内留一拟合诊断：每条样本轮流排除自身后预测自己，但它仍属于训练集，不能当成独立确认结果。'
+            : '样本不足或诊断无法区分时使用暂定默认阈值。'}
+          {validation.evaluatedCount > 0
+            ? `诊断共评估 ${validation.evaluatedCount} 条，top1 命中 ${validation.correctTop1Count} 条${
+                validation.accuracy === null ? '' : `（${formatPercent(validation.accuracy)}）`
+              }；这不是泛化准确率，也不是概率。`
+            : ' 展示的匹配分是余弦相似度，不是概率或正确率。'}
+        </p>
 
         <details className="rounded-lg border border-border-subtle bg-background/50 px-3 py-2">
           <summary className="cursor-pointer text-[12.5px] font-medium text-foreground">
@@ -723,7 +730,7 @@ export function TestWorkbench() {
               <CardContent className="space-y-4">
                 {currentRecord.prediction.provisional ? (
                   <Alert tone="warning" title="暂定版本 · 需人工确认">
-                    该版本的接受阈值未能由独立留一验证充分校准。展示的匹配分不是概率，请结合候选、gap、参考样本与人工判断。
+                    该版本的阈值只来自训练内留一诊断或暂定默认值，未经排除在拟合之外的独立验证确认。展示的匹配分不是概率，请结合候选、gap、参考样本与人工判断。
                   </Alert>
                 ) : null}
                 {currentRecord.prediction.protectedPairWarning ? (

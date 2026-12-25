@@ -263,13 +263,19 @@ export const PredictorThresholdsSchema = z.object({
   acceptThreshold: z.number().finite(),
   minGap: z.number().finite().nonnegative().nullable(),
   provisional: z.boolean(),
-  source: z.enum(['loo-validation', 'not-calibrated']),
+  /**
+   * training-loo-diagnostic：阈值只来自全部训练样本的留一拟合诊断（训练样本没有留出）；
+   * not-calibrated：连诊断都无法给出可用阈值，使用默认暂定值。两者都必须 provisional=true。
+   */
+  source: z.enum(['training-loo-diagnostic', 'not-calibrated']),
   reason: z.string().nullable(),
 });
 export type PredictorThresholds = z.infer<typeof PredictorThresholdsSchema>;
 
 export const PredictorValidationSchema = z.object({
   method: z.literal('leave-one-out'),
+  /** 明确不是独立验证集：留一样本仍属于训练集。 */
+  independent: z.literal(false),
   /** 参与留一验证的样本数；样本不足/单标签时为 0。 */
   evaluatedCount: z.number().int().nonnegative(),
   correctTop1Count: z.number().int().nonnegative(),

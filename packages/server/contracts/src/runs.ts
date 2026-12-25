@@ -23,6 +23,21 @@ export const RUN_MAX_CHARS_VIEW_MAX = 2000;
 export const RUN_MAX_CHARS_VIEW_DEFAULT = 1200;
 export const RUN_MODEL_MAX_SEQ_LENGTH = 2048;
 
+export const SNAPSHOT_OVERLONG_TEXT_THRESHOLD = 2000 as const;
+export const SNAPSHOT_RECORD_FINDING_KINDS = ['empty-record', 'overlong-text'] as const;
+export const SnapshotRecordFindingKindSchema = z.enum(SNAPSHOT_RECORD_FINDING_KINDS);
+export type SnapshotRecordFindingKind = z.infer<typeof SnapshotRecordFindingKindSchema>;
+
+/** 有效对象的记录级校验发现；不会把该对象判成无效行，也不自动排除。 */
+export const SnapshotRecordFindingSchema = z.object({
+  lineNumber: z.number().int().positive(),
+  kind: SnapshotRecordFindingKindSchema,
+  /** overlong-text 的叶子字段路径；empty-record 为 null。 */
+  field: z.string().nullable(),
+  message: z.string(),
+});
+export type SnapshotRecordFinding = z.infer<typeof SnapshotRecordFindingSchema>;
+
 export const RUN_DEFAULTS = {
   seed: 42,
   model: {
@@ -203,9 +218,19 @@ export const HdbscanConfigInputSchema = z.object({
 });
 export type HdbscanConfigInput = z.infer<typeof HdbscanConfigInputSchema>;
 
+export const RunMembershipSchema = z.object({
+  /** 本次运行明确排除的有效来源行号；无效行永远不参与，不会出现在这里。 */
+  excludedLineNumbers: z
+    .array(z.number().int().positive())
+    .max(1_000_000, '排除行号列表过长')
+    .default([]),
+});
+export type RunMembership = z.infer<typeof RunMembershipSchema>;
+
 export const RunConfigSchema = z.object({
   snapshotId: z.string().min(1),
   views: z.array(RunViewSchema).min(1),
+  membership: RunMembershipSchema.default({ excludedLineNumbers: [] }),
   seed: z.number().int().min(0).max(2_147_483_647),
   model: RunModelConfigSchema,
   umap: UmapConfigSchema,
@@ -221,6 +246,18 @@ export type RunConfig = z.infer<typeof RunConfigSchema>;
 export const CreateRunRequestSchema = z.object({
   snapshotId: z.string().trim().min(1, '请选择数据快照'),
   views: RunViewsDraftSchema,
+  /**
+   * 是否排除带校验发现的有效行由运行请求显式携带。只要快照/所选视角有 flagged 行，
+   * 缺少该字段会被拒绝；空数组表示明确选择包含全部有效行。
+   */
+  membership: z
+    .object({
+      excludedLineNumbers: z
+        .array(z.number().int().positive())
+        .max(1_000_000, '排除行号列表过长')
+        .default([]),
+    })
+    .optional(),
   seed: z.number().int().min(0).max(2_147_483_647).optional(),
   model: RunModelConfigInputSchema.optional(),
   umap: UmapConfigInputSchema.optional(),
@@ -228,6 +265,73 @@ export const CreateRunRequestSchema = z.object({
   hdbscan: HdbscanConfigInputSchema.optional(),
 });
 export type CreateRunRequest = z.infer<typeof CreateRunRequestSchema>;
+
+export const RunPreflightRequestSchema = z.object({
+  snapshotId: z.string().trim().min(1, '请选择数据快照'),
+  views: RunViewsDraftSchema,
+  maxCharsPerView: z
+    .number()
+    .int()
+    .min(RUN_MAX_CHARS_VIEW_MIN)
+    .max(RUN_MAX_CHARS_VIEW_MAX)
+    .optional(),
+  excludedLineNumbers: z.array(z.number().int().positive()).optional(),
+});
+export type RunPreflightRequest = z.infer<typeof RunPreflightRequestSchema>;
+
+export const RUN_PREFLIGHT_FINDING_KINDS = [
+  'missing-field',
+  'empty-view-text',
+  'char-truncated',
+] as const;
+export const RunPreflightFindingKindSchema = z.enum(RUN_PREFLIGHT_FINDING_KINDS);
+export type RunPreflightFindingKind = z.infer<typeof RunPreflightFindingKindSchema>;
+
+export const RunPreflightFindingSchema = z.object({
+  lineNumber: z.number().int().positive(),
+  viewIndex: z.number().int().nonnegative(),
+  viewName: z.string(),
+  field: z.string().nullable(),
+  kind: RunPreflightFindingKindSchema,
+  message: z.string(),
+  rawLength: z.number().int().nonnegative().nullable(),
+  maxCharsPerView: z.number().int().positive().nullable(),
+});
+export type RunPreflightFinding = z.infer<typeof RunPreflightFindingSchema>;
+
+export const RunPreflightViewSchema = z.object({
+  index: z.number().int().nonnegative(),
+  name: z.string(),
+  fields: z.array(z.string()),
+  weight: z.number(),
+  active: z.boolean(),
+  recordCount: z.number().int().nonnegative(),
+  missingCount: z.number().int().nonnegative(),
+  emptyCount: z.number().int().nonnegative(),
+  truncatedCount: z.number().int().nonnegative(),
+  missingByField: z.array(
+    z.object({
+      field: z.string(),
+      missingCount: z.number().int().nonnegative(),
+      lineNumbers: z.array(z.number().int().positive()),
+    }),
+  ),
+  findings: z.array(RunPreflightFindingSchema),
+});
+export type RunPreflightView = z.infer<typeof RunPreflightViewSchema>;
+
+export const RunPreflightReportSchema = z.object({
+  snapshotId: z.string(),
+  maxCharsPerView: z.number().int().positive(),
+  recordCount: z.number().int().nonnegative(),
+  includedLineNumbers: z.array(z.number().int().positive()),
+  excludedLineNumbers: z.array(z.number().int().positive()),
+  snapshotFindings: z.array(SnapshotRecordFindingSchema),
+  views: z.array(RunPreflightViewSchema),
+  /** 记录级发现或所选视角字段级发现涉及的所有有效行；成员选择必须明确保留或排除。 */
+  flaggedLineNumbers: z.array(z.number().int().positive()),
+});
+export type RunPreflightReport = z.infer<typeof RunPreflightReportSchema>;
 
 /** ---------- 视角文本预览 ---------- */
 
@@ -513,6 +617,8 @@ export const RunRecordSchema = z.object({
   stages: z.array(RunStageSchema).length(RUN_STAGE_ORDER.length),
   failedStage: RunStageNameSchema.nullable(),
   error: z.string().nullable(),
+  /** 非空表示已接受协作式取消请求，将在当前阶段边界生效；完成后不回退此标记。 */
+  cancelRequestedAt: z.string().nullable().default(null),
   warnings: z.array(z.string()),
   stats: RunStatsSchema,
   artifacts: RunArtifactsSchema,
@@ -549,10 +655,35 @@ export const RunPointSchema = z.object({
 });
 export type RunPoint = z.infer<typeof RunPointSchema>;
 
+export const RunViewTruncationSchema = z.object({
+  viewId: z.string(),
+  viewName: z.string(),
+  charTruncated: z.boolean(),
+  tokenTruncated: z.boolean(),
+});
+export type RunViewTruncation = z.infer<typeof RunViewTruncationSchema>;
+
+/** 实际参与运行的每个被截断来源行；同时给出字符与 token 两种标记。 */
+export const RunRowTruncationSchema = z.object({
+  lineNumber: z.number().int().positive(),
+  charTruncated: z.boolean(),
+  tokenTruncated: z.boolean(),
+  views: z.array(RunViewTruncationSchema),
+});
+export type RunRowTruncation = z.infer<typeof RunRowTruncationSchema>;
+
+export const RunTruncationReportSchema = z.object({
+  evaluatedRowCount: z.number().int().nonnegative(),
+  truncatedRowCount: z.number().int().nonnegative(),
+  rows: z.array(RunRowTruncationSchema),
+});
+export type RunTruncationReport = z.infer<typeof RunTruncationReportSchema>;
+
 export const RunDetailSchema = RunRecordSchema.extend({
   points: z.array(RunPointSchema),
   clusters: z.array(RunClusterSchema),
   noiseMembers: z.array(RunMemberPreviewSchema),
+  truncation: RunTruncationReportSchema,
   detailError: z.string().nullable(),
 });
 export type RunDetail = z.infer<typeof RunDetailSchema>;

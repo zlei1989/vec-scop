@@ -5,6 +5,8 @@
 
 本文件记录的是实际运行结果。夹具、查询文本和期望来自规格 Testing Decisions，不在业务代码中写死；本文件夹中的 `evidence.json`、下载的 JSONL 和截图来自该次运行。
 
+> **审阅修复后状态说明（ticket/07）**：本文件 §1–§11 的浏览器操作、截图与 UI 文案来自 **pre-review-fix** 提交（票 06 完成时，约 `b73f49a`），不是 ticket/07 修复后的浏览器复验。修复后：① 阈值不再称「已校准/非暂定」，所有 predictor 都是 `provisional=true`；能从训练内留一诊断算出数值时仅标 `source='training-loo-diagnostic'`、`validation.independent=false`，否则 `not-calibrated`，并且 UI 明确「训练内诊断（非独立验证）」。② 标签改用 `update-label` 按 ID 改名；子组新增 `update-subgroup-label`。③ 导入/预检/显式运行成员选择、逐行截断、协作式取消、row-contradiction 仅 warning 等新行为已由自动化测试覆盖。④ 真实本地 Qwen 的三个 opt-in API 烟雾已重跑并通过，实际数值见 §12；本文旧文中的「未校准」描述是指 pre-fix 的 `provisional=false` 已校准状态，现已失效，只作历史记录保留。修复后的浏览器 UI 未再次全流程人工复验。
+
 ## 1. 环境、版本与启动方式
 
 | 项 | 实测值 |
@@ -197,7 +199,7 @@ pnpm exec vitest run apps/web/tests/real-acceptance.smoke.test.ts
 pnpm exec vitest run apps/web/tests/real-ml.smoke.test.ts apps/web/tests/real-predictor.smoke.test.ts
 ```
 
-2026-12-26 三项真实 Qwen 烟雾全部通过；`real-acceptance.smoke.test.ts` 复现了同样的 2 簇结构、24 条训练、显式未归类 2 行、阈值 `0.730431 / 0.101904`、产品 0.934086（classified）、项目 0.883730（classified）、天气 0.413358（unknown）。
+2026-12-26 pre-review-fix 三项真实 Qwen 烟雾当时全部通过；`real-acceptance.smoke.test.ts` 复现了同样的 2 簇结构、24 条训练、显式未归类 2 行、阈值 `0.730431 / 0.101904`、产品 0.934086（classified）、项目 0.883730（classified）、天气 0.413358（unknown）。本轮修复后的重跑结果见 §12。
 
 ## 10. 最终检查
 
@@ -219,4 +221,14 @@ pnpm exec vitest run apps/web/tests/real-ml.smoke.test.ts apps/web/tests/real-pr
 - 无关的两行会被真实 Qwen/HDBSCAN 并入产品簇；需要复核者像本次一样显式未归类。界面不会自动发现无关文本（这是规格的范围外/人工复核职责）。
 - 单用户单进程假设不变；大样本下全量读取复盘状态/审计无分页；没有并发写锁。
 - mock LLM 是关键词式的确定性命名替身，只用于验收；生产需要真实兼容端点，且 LLM 原始建议仍必须人工接受。
-- `real-acceptance.smoke.test.ts` 断言了本次聚类结构（12+2 / 12）与阈值非暂定，换环境/版本可能需要更新预期或改用浏览器人工复核。
+- `real-acceptance.smoke.test.ts` 断言了本次聚类结构（12+2 / 12）；审阅修复后已改为断言所有版本 `provisional=true`、`source='training-loo-diagnostic'`、`validation.independent=false`。换环境/版本仍可能需要更新聚类结构预期或改用浏览器人工复核。
+
+## 12. ticket/07 审阅修复后复验（2026-12-26，真实本地 Qwen，API 级）
+
+这些是修复完成后的实际命令输出（`LABELING_REAL_ML_SMOKE=1`、`LABELING_ML_URL=http://127.0.0.1:18876`；临时数据目录，不与 pre-fix 状态混用；三个文件均通过，结束后端口已释放）：
+
+- **real-ml**：`run_4e775fe7-0f11-4f52-b280-67fe34201b78`，4 阶段 completed；模型维度 1024、合并维度 2048、2 簇 / 0 噪声；阶段耗时 embed 21,734 ms、reduce 4,743 ms、cluster 361 ms、visualize 176 ms。
+- **real-predictor**：`run_9b62812d-54e0-417b-baab-c8d4ac5a15f6` → `pred_038254f7-f7f0-4b14-8d4e-29f6c6346e1f`；24 条训练（支付产品资料 16 / 支付项目开发 8）。阈值 **0.778353 / 0.200122**，`provisional=true`、`source='training-loo-diagnostic'`；`validation: {method:'leave-one-out', independent:false, evaluatedCount:24, correctTop1Count:24, accuracy:1, separability:1}`。预测：产品 `classified`，top1 支付产品资料 **0.838594**（第二 0.554836，gap **0.283758**）；项目 `classified`，top1 支付项目开发 **0.905639**（第二 0.473755，gap **0.431884**）；无关句 `unknown`，top1 0.272118 / top2 0.256076 / gap 0.016042。
+- **real-acceptance**：`snap_b4ea8b71-1965-4a4b-ab69-50d89242d5ee` → `run_f44499fa-b451-4a88-b209-dbcca21d1ccd`；2 个簇（14 = 12 产品 + 2 其他；12 = 12 项目）、24 条训练、显式未归类 2 行。阈值 **0.730431 / 0.101904**，`provisional=true`、`source='training-loo-diagnostic'`、`independent=false`；诊断 24/24 top1（仅训练内诊断，不是泛化准确率）。产品留出句 `classified`：0.934086 / 第二 0.587648 / gap **0.346438**；项目留出句 `classified`：0.883730 / 第二 0.521692 / gap **0.362038**；天气句 `unknown`：0.413358 / 0.412208 / gap 0.00115。
+- **自动化**：`pnpm test` 24 个文件中 21 passed / 3 skipped；**88 passed / 3 skipped**（新增 `review-taxonomy.test.ts`、`run-membership.test.ts`、`runs-cancel.test.ts` 等）。`pnpm typecheck` 全部 workspace 通过；`pnpm build` 通过（见交付结果）。
+- **残留限制**：没有证据表明浏览器 UI 在本轮修复后被重新走完；本节只重跑 API 级真实 Qwen 烟雾。新的 UI 控件（预检/成员勾选、逐行截断、取消按钮、按 ID 改名、子组改标签、警告/阻断区分）由 TypeScript/构建与 Vitest 路由/服务测试验证，浏览器级交互复验仍需后续执行。

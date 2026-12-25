@@ -351,6 +351,7 @@ describe('受保护标签对与锚点（公开 API）', () => {
 
     const rowConflict = report.conflicts.find((conflict) => conflict.kind === 'row-contradiction')!;
     expect(rowConflict).toMatchObject({
+      severity: 'warning',
       clusterId: 0,
       subgroupId: null,
       lineNumbers: [mixedAnchor],
@@ -372,7 +373,9 @@ describe('受保护标签对与锚点（公开 API）', () => {
     expect(blockedGate.blockers.every((blocker) => blocker.code === 'protected-pair-conflict')).toBe(true);
     expect(blockedGate.blockers.some((blocker) => blocker.pairId === pairId)).toBe(true);
     expect(blockedGate.blockers.map((blocker) => blocker.conflictId)).toEqual(
-      report.conflicts.map((conflict) => conflict.id),
+      report.conflicts
+        .filter((conflict) => conflict.severity === 'blocking')
+        .map((conflict) => conflict.id),
     );
     expect(() => assertPublishAllowed(run.id)).toThrow(/还不能发布预测版本/);
 
@@ -417,6 +420,52 @@ describe('受保护标签对与锚点（公开 API）', () => {
       source: 'subgroup',
       subgroupId: subgroupA.id,
     });
+  });
+
+  it('非锚点的行覆写矛盾只作为 warning 报告，不额外阻断发布', async () => {
+    const run = await createCompletedRun(24);
+    await getReview(run.id);
+    const { labelA, labelB } = await twoConfirmedLabels(run.id);
+    const cluster0Lines = linesOfCluster(run, 0);
+    const cluster1Lines = linesOfCluster(run, 1);
+    const created = await actOnReview(run.id, {
+      action: 'create-protected-pair',
+      sides: [
+        { labelId: labelA.id, anchors: [cluster0Lines[0]!] },
+        { labelId: labelB.id, anchors: [cluster1Lines[0]!] },
+      ],
+    });
+    expect(created.status).toBe(200);
+    expect(getProtectionReport(run.id).blocking).toBe(false);
+
+    // 只覆写一条非锚点行；锚点位置与标签归属不变，也没有同一个未拆分组混入两侧锚点。
+    const nonAnchorLine = cluster0Lines[1]!;
+    const overridden = await actOnReview(run.id, {
+      action: 'override-row',
+      lineNumber: nonAnchorLine,
+      labelId: labelB.id,
+      note: '非锚点行跨保护对覆写',
+    });
+    expect(overridden.status).toBe(200);
+    const report = getProtectionReport(run.id);
+    const warning = report.conflicts.find((conflict) => conflict.kind === 'row-contradiction');
+    expect(warning).toMatchObject({
+      severity: 'warning',
+      lineNumbers: [nonAnchorLine],
+      clusterId: 0,
+    });
+    expect(report.conflicts.some((conflict) => conflict.kind === 'cluster-mixed')).toBe(false);
+    expect(report.conflicts.some((conflict) => conflict.kind === 'subgroup-mixed')).toBe(false);
+    expect(report.conflicts.some((conflict) => conflict.kind === 'anchor-mismatch')).toBe(false);
+    expect(report.blocking).toBe(false);
+    const pair = report.pairs[0]!;
+    expect(pair.warningIds).toEqual([warning!.id]);
+    expect(pair.blockingConflictIds).toEqual([]);
+
+    const gate = getPublishGate(run.id);
+    expect(gate.allowed).toBe(true);
+    expect(gate.blockers).toEqual([]);
+    expect(assertPublishAllowed(run.id).allowed).toBe(true);
   });
 
   it('同一子组混入两侧锚点判为 subgroup-mixed；锚点标签被改掉判为 anchor-mismatch，改回后解除', async () => {

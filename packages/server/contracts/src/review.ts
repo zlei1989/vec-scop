@@ -229,6 +229,7 @@ export const AUDIT_ACTIONS = [
   'suggestion-rejected',
   'label-created',
   'label-updated',
+  'subgroup-label-updated',
   'cluster-label-accepted',
   'row-override-set',
   'row-override-cleared',
@@ -309,6 +310,19 @@ export const PROTECTION_CONFLICT_KINDS = [
 export const ProtectionConflictKindSchema = z.enum(PROTECTION_CONFLICT_KINDS);
 export type ProtectionConflictKind = z.infer<typeof ProtectionConflictKindSchema>;
 
+/**
+ * 只有规格里列出的硬约束会阻断发布：未拆分的簇 / 生效子组混入两侧锚点，
+ * 或锚点本身已不再确认属于对应标签（保护对失效）。非锚点的行级覆写矛盾要报告，
+ * 但只是 warning，不作为额外的无条件发布阻断。
+ */
+export const PROTECTION_BLOCKING_CONFLICT_KINDS = [
+  'cluster-mixed',
+  'subgroup-mixed',
+  'anchor-mismatch',
+] as const;
+export const ProtectionConflictSeveritySchema = z.enum(['blocking', 'warning']);
+export type ProtectionConflictSeverity = z.infer<typeof ProtectionConflictSeveritySchema>;
+
 export const PROTECTION_RESOLUTIONS = [
   'split-cluster',
   'override-row',
@@ -323,6 +337,7 @@ export const ProtectionConflictSchema = z.object({
   id: z.string(),
   pairId: z.string(),
   kind: ProtectionConflictKindSchema,
+  severity: ProtectionConflictSeveritySchema,
   message: z.string(),
   clusterId: z.number().int().min(-1).nullable(),
   subgroupId: z.string().nullable(),
@@ -354,6 +369,8 @@ export const ProtectedPairViewSchema = z.object({
   updatedAt: z.string(),
   note: z.string().nullable(),
   conflictIds: z.array(z.string()),
+  blockingConflictIds: z.array(z.string()),
+  warningIds: z.array(z.string()),
 });
 export type ProtectedPairView = z.infer<typeof ProtectedPairViewSchema>;
 
@@ -517,6 +534,14 @@ export const CreateLabelActionSchema = z.object({
   note: ReviewNoteSchema.optional(),
 });
 
+/** 按稳定标签 ID 编辑名称/定义/条件；引用该 ID 的簇、子组、覆写、保护对与锚点会同步显示新名称。 */
+export const UpdateLabelActionSchema = z.object({
+  action: z.literal('update-label'),
+  labelId: ReviewLabelIdSchema,
+  label: LabelDraftSchema,
+  note: ReviewNoteSchema.optional(),
+});
+
 export const OverrideRowActionSchema = z.object({
   action: z.literal('override-row'),
   lineNumber: z.number().int().positive(),
@@ -609,6 +634,14 @@ export const ApplySplitActionSchema = SplitPreviewRequestSchema.extend({
   note: ReviewNoteSchema.optional(),
 });
 
+/** 更改当前运行中某个生效复核子组的标签；优先级仍为 override > subgroup > cluster。 */
+export const UpdateSubgroupLabelActionSchema = z.object({
+  action: z.literal('update-subgroup-label'),
+  subgroupId: z.string().regex(/^grp_[a-zA-Z0-9-]+$/, '子组 ID 格式不正确'),
+  labelId: ReviewLabelIdSchema,
+  note: ReviewNoteSchema.optional(),
+});
+
 export const ReviewActionSchema = z.discriminatedUnion('action', [
   RegenerateSamplesActionSchema,
   ReplaceSampleActionSchema,
@@ -617,9 +650,11 @@ export const ReviewActionSchema = z.discriminatedUnion('action', [
   AcceptSuggestionActionSchema,
   BindLabelActionSchema,
   CreateLabelActionSchema,
+  UpdateLabelActionSchema,
   OverrideRowActionSchema,
   ClearRowOverrideActionSchema,
   ApplySplitActionSchema,
+  UpdateSubgroupLabelActionSchema,
   CreateProtectedPairActionSchema,
   UpdateProtectedPairActionSchema,
   RemoveProtectedPairActionSchema,

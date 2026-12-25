@@ -3,6 +3,8 @@
 本文记录票 05 的冻结预测器结构、发布/预测/反馈 API、`/test` 页面与本地数据位置，供票 06 验证与写最终文档使用。
 
 > 票 06 已补齐标注导出、统一审计与独立纠错池页面，并完成真实浏览器验收。最终使用说明见 [README](../README.md)，本次验收记录见 [docs/e2e-acceptance.md](e2e-acceptance.md)。下文 §10 是票 05 结束时的交接记录（保留为历史）。
+
+> **审阅修复更新（ticket/07）**：原实现在训练样本上做 LOO 并把阈值称为已校准（`source='loo-validation'`、`provisional=false`），这不是独立验证。现在所有 predictor 的 `provisional` 恒为 `true`；能算出数值时仅标 `source='training-loo-diagnostic'`，`validation.independent=false`，UI/docs 统一写「训练内诊断（非独立验证）」。若样本不足或无法区分则 `source='not-calibrated'` 使用默认阈值。下文中提到「非暂定/已校准」的旧实测数值是 **pre-review-fix 历史证据**，不是当前行为；当前复验结果见交付说明与 [docs/e2e-acceptance.md](e2e-acceptance.md) 的审阅修复说明。阈值的数值示例仍可用于理解诊断公式，但不能被当成独立验证或概率。
 聚类运行、加权组合向量、文本构造仍遵循 [docs/ml-service.md](ml-service.md)；有效标签、受保护对与发布门禁遵循
 [docs/labeling-review.md](labeling-review.md) 的票 04 部分。
 
@@ -19,8 +21,9 @@
 
 - ID 前缀：`pred_`（版本）、`tr_`（测试记录）、`jdg_`（判定）、`cor_`（纠错条目），均为 `前缀 + uuid`。
 - 所有文件写一次：已存在则拒绝覆盖。修改任何输入只能生成新 ID；`POST /api/predictors` 每次都生成新版本。
-- 路径工具在 `@workbench/core`（`getPredictorFile`、`getTestRecordFile` 等），读写/扫描在
-  `packages/server/core/src/predictor-store.ts`；服务编排在 `packages/server/api/src/predictors.ts`。
+- 路径工具在 `@workbench/core`（`getPredictorFile`、`getTestRecordFile` 等）；四类不可变 JSON 集合共用
+  `packages/server/core/src/immutable-json.ts` 的 add/list/corruption policy，适配在 `predictor-store.ts`；
+  服务编排在 `packages/server/api/src/predictors.ts`。
 - 读取测试记录历史时由服务端合并 `test-records/<id>.json` 与 `test-judgements/<id>.json` 得到 `TestRecordView`。
 
 ## 2. 预测版本（`@workbench/contracts` 的 `PredictorVersionSchema` / `PredictorDetailSchema`）
@@ -42,8 +45,8 @@ PredictorDetail = {
   model: RunModelInfo,                 // id/权重指纹/维度/device/dtype/batchSize/maxSeqLength/serviceVersion
   classifier: { method: 'cosine-nearest-neighbor-v1', version: 1, candidateLimit: 3, evidenceLimit: 3,
                 labelScore: 'max-cosine-similarity' },
-  thresholds: { acceptThreshold, minGap: number|null, provisional, source: 'loo-validation'|'not-calibrated', reason },
-  validation: { method: 'leave-one-out', evaluatedCount, correctTop1Count, accuracy: number|null, separability: number|null },
+  thresholds: { acceptThreshold, minGap: number|null, provisional, source: 'training-loo-diagnostic'|'not-calibrated', reason },
+  validation: { method: 'leave-one-out', independent: false, evaluatedCount, correctTop1Count, accuracy: number|null, separability: number|null },
   protectedPairs: [{ pairId, sides: [{ labelId, labelName, anchors[] }, …] }],   // 发布时冻结的保护对
   anchorChecks: [{ pairId, lineNumber, expectedLabelId, expectedLabelName, predictedStatus,
                    predictedLabelId, predictedLabelName, score, gap, passed }],
@@ -73,8 +76,9 @@ PredictorSummary = { id, createdAt, runId, snapshotId, snapshotFilename, labelCo
 
 `publishPredictor(runId)`（`@workbench/api`，`POST /api/predictors {runId}`）依次：
 
-1. 调用票 04 的 `getPublishGate(runId)`：无确认标签 → `no-confirmed-labels`；任一保护冲突
-   （簇/子组混入两侧锚点、锚点失配、行覆写矛盾）→ 每个冲突一条 `protected-pair-conflict`。
+1. 调用票 04 的 `getPublishGate(runId)`：无确认标签 → `no-confirmed-labels`；任一 **blocking** 保护冲突
+   （簇/子组混入两侧锚点、锚点失配）→ 每个冲突一条 `protected-pair-conflict`。非锚点的 `row-contradiction`
+   只是 warning，不产生 blocker。
 2. 读取有效确认标签与运行自己的 `combined-embeddings`，冻结标签、样本向量、视角/权重、模型、分类器参数、阈值、
    保护对与证据索引。确认行缺少向量/标签时返回可读 409。
 3. **锚点分类检查**（05 新增）：对每个保护对锚点，用刚冻结的分类器做「排除锚点自身」的留一预测；若状态不是
@@ -119,23 +123,28 @@ PredictorPublishBlocker = {
   （例如 `unknown` 也可能同时带此提示）。
 - 校验失败（缺必需字段、空输入、模型不一致等）是 HTTP 错误，不产生预测记录，也不是第四种预测状态。
 
-### 4.1 阈值校准（留一验证）
+### 4.1 阈值诊断（训练内留一，不是独立验证）
 
-发布时用「每条已确认训练样本轮流排除自身后预测自己」的留一验证（`calibrateThresholds`）确定阈值：
+**审阅后修正**：没有人工确认样本被排除在拟合之外，所以 `calibrateThresholds` 的结果不能称为独立验证校准。
+它仍可计算暂定数值启发式（`calibrateThresholds`，对训练样本做「每条轮流排除自身后预测自己」）：
 
-- 只有 **至少 2 个标签、每个标签至少 2 条确认样本** 才可校准；否则版本 `provisional = true`，用默认阈值并写明 `reason`。
-- 接受阈值：对每个留一验证样本取 `ownScore`（同标签最大余弦）与 `otherScore`（最高跨标签余弦）；
+- 只有 **至少 2 个标签、每个标签至少 2 条确认样本** 才可计算诊断数值；不足或无法区分时
+  `source='not-calibrated'`，用默认阈值并写明 `reason`。
+- **即使能算出数值**，所有样本仍进入训练索引，因此 `thresholds.provisional` **恒为 `true`**、
+  `thresholds.source='training-loo-diagnostic'`，`reason` 明示「没有样本被排除在拟合之外，不是独立验证」。
+- 接受阈值：对每个训练内留一样本取 `ownScore`（同标签最大余弦）与 `otherScore`（最高跨标签余弦）；
   在两者所有取值的相邻中点里，选 **Youden J = TPR − FPR** 最大的阈值（J 并列取中位候选）。
-- 最小间隔：正确 top1 的留一验证样本的 `top1 − top2` 最小值 × `PREDICTOR_MIN_GAP_SAFETY_FACTOR = 0.5`。
-  这个留出余量是因为新输入通常比验证集样本离训练索引稍远；没有余量时，略近第二名但仍有把握的输入会被判
+- 最小间隔：正确 top1 的训练内留一样本的 `top1 − top2` 最小值 × `PREDICTOR_MIN_GAP_SAFETY_FACTOR = 0.5`。
+  这只是数值余量；没有余量时，略近第二名但仍有把握的输入会被判
   `ambiguous`（真实 Qwen 烟测里产品留出句就是这样）。
-- 可校准但 J ≤ 0、没有正确 top1 样本、最小间隔为 0 等情况也回退为 `provisional` 并给 `reason`。
+- J ≤ 0、没有正确 top1 样本、最小间隔为 0 等无法诊断的情况走 `not-calibrated` 默认值并给 `reason`。
 - 暂定默认：`acceptThreshold = 0.55`；多标签 `minGap = 0.03`；单标签 `minGap = null`。
-- `validation` 记录 evaluatedCount / correctTop1Count / accuracy（top1 命中率）/ separability（最佳 Youden J）。
-  这些是留一验证统计，不是正确率保证；页面把匹配分与阈值分开显示，并明确「不是概率」。
+- `validation` 记录 `method:'leave-one-out'`、`independent:false`、evaluatedCount / correctTop1Count /
+  accuracy（训练内 top1 命中率）/ separability（最佳 Youden J）。这些**不是独立验证统计，不是泛化准确率**，
+  也不是概率；页面把匹配分与阈值分开显示，并明确「训练内诊断（非独立验证）」。
 
-约束：目前阈值只有一个全局接受阈值与一个全局最小间隔，不按类别单独校准；小样本下留一验证偏乐观，
-`provisional` 版本只是「未校准」，不表示更安全或更危险。
+约束：目前阈值只有一个全局接受阈值与一个全局最小间隔，不按类别单独校准；所有版本都是暂定。
+要得到非暂定版本，需要实现真正留出的确认流程（训练/阈值确认分离），不能仅把标志改成 false。
 
 ## 5. 在线预测：同一文本构造、同一本地模型、同一权重公式
 
@@ -226,7 +235,7 @@ API Key 仍只在服务端 LLM 连接中使用；新 API 全部不接受/不返�
   大的「正文」文本域（`<textarea>`），其余字段渲染为单行输入。每个字段下显示来自哪个视角。提交前在浏览器校验
   空值/缺失并显示中文错误，同时服务端也校验（绕过页面直接调 API 同样 400）。测试版本有很多字段/嵌套字段时按字段路径
   字符串填写。
-- **版本摘要卡片**：标签/每类样本数、训练行数、阈值、阈值来源、provisional、留一验证统计、模型与权重指纹、视角与
+- **版本摘要卡片**：标签/每类样本数、训练行数、暂定阈值、阈值来源、provisional、训练内留一诊断统计（非独立验证）、模型与权重指纹、视角与
   字段权重；`<details>` 展开标签定义、冻结证据索引、保护对。
 - **提交**：`POST /api/predictors/[id]/predict` 只发送当前版本的必需字段（`Object.fromEntries(requiredFields...)`）。
   按钮在请求中显示「正在本地嵌入并预测…」；错误（校验/模型/ML 服务）以 `Alert` 显示。
@@ -248,7 +257,8 @@ API Key 仍只在服务端 LLM 连接中使用；新 API 全部不接受/不返�
 `pnpm test`（默认跳过真实 ML 烟测）新增：
 
 - `apps/web/tests/predictor-classifier.test.ts`：受控向量测三状态、候选 top3、gap、单标签、证据、易混对提示、
-  留一校准、provisional（样本不足/单标签/不可分）、锚点错分检查（纯函数）。
+  训练内留一诊断（数值估算但恒 `provisional=true`、`source='training-loo-diagnostic'`、`independent=false`）、
+  provisional（样本不足/单标签/不可分）、锚点错分检查（纯函数）。
 - `apps/web/tests/predictor-publish.test.ts`：04 门禁阻断（无确认标签、保护冲突）、锚点错分阻断
   （04 gate 通过但分类器留一预测锚点错 → `anchor-mispredicted`，带锚点/预测字段）、发布成功冻结内容、未复核/显式
   未归类排除、重复发布不可变、旧版本字节不变。
@@ -311,6 +321,6 @@ pnpm exec vitest run apps/web/tests/real-predictor.smoke.test.ts
   单用户单进程假设不变。
 - **阈值公式**：全局一个 `acceptThreshold` + 一个 `minGap`（= 留一最小正确 gap × 0.5 余量）；`provisional` 是
   「未经独立验证充分校准」，不是概率或置信度。06 若更换验收夹具/类别数，留意真实 Qwen 下留一验证统计与
-  `provisional` 标记，不要把它当准确率。
+- 审阅修正后的实际验证结果：`pnpm test` 全绿；`start`/真实 Qwen 烟测结果见本轮交付说明。旧版文档中「已校准/非暂定」表述与数值只代表 pre-review-fix 版本，当前版本所有 predictor 均为暂定；匹配分/阈值来自训练内诊断，不是独立验证。
 - **真实 Qwen 烟测数据**见 §9；06 的浏览器验收需自己按正常界面走（上传 → 聚类 → 复核 → 保护对 → 发布 → /test →
   判定 → 历史），本票仅做了 API/服务级真实 Qwen 烟测，没有做浏览器验收。

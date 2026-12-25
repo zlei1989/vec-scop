@@ -172,8 +172,10 @@ describe.skipIf(!enabled)('真实本地 Qwen：acceptance.jsonl 全流程烟雾�
         '支付项目开发',
       ]);
       expect(predictor.anchorChecks.every((check) => check.passed)).toBe(true);
-      expect(predictor.thresholds.provisional).toBe(false);
-      expect(predictor.thresholds.source).toBe('loo-validation');
+      // 全部确认样本都参与训练；这里只是训练内留一诊断的暂定阈值，不是独立验证。
+      expect(predictor.thresholds.provisional).toBe(true);
+      expect(predictor.thresholds.source).toBe('training-loo-diagnostic');
+      expect(predictor.validation.independent).toBe(false);
 
       const productRecord = await predictWithPredictor(predictor.id, {
         fields: { content: PRODUCT_QUERY, docType: '产品资料' },

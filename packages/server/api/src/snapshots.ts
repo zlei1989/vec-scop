@@ -1,15 +1,19 @@
 import {
   ImportSnapshotRequestSchema,
+  SNAPSHOT_OVERLONG_TEXT_THRESHOLD,
   SnapshotSchema,
   type ImportSnapshotRequest,
   type Snapshot,
   type SnapshotRecord,
+  type SnapshotRecordFinding,
   type SnapshotSummary,
   type ValidationReport,
 } from '@workbench/contracts';
 import {
   SnapshotExistsError,
   discoverFields,
+  formatFieldValue,
+  isFilledFieldValue,
   listSnapshots as listStoredSnapshots,
   newSnapshotId,
   parseJsonl,
@@ -49,7 +53,55 @@ function buildValidation(
   return {
     invalidLines,
     duplicateBusinessIds: duplicateGroups(records),
+    recordFindings: records.flatMap((record) => recordFindingsOf(record)),
   };
+}
+
+/**
+ * 有效对象也可能有质量问题：所有字段都为空/空白（empty-record），或叶子文本超过
+ * 单视角最大可配置字符数 2000（overlong-text）。它们只作为记录级发现进入报告，
+ * 不把行判为无效，也不自动排除；具体视角的缺字段/空文本/截断在运行预检中判断。
+ */
+function recordFindingsOf(record: SnapshotRecord): SnapshotRecordFinding[] {
+  const findings: SnapshotRecordFinding[] = [];
+  let hasFilledValue = false;
+  const visit = (value: unknown, path: string): void => {
+    if (
+      typeof value === 'object' &&
+      value !== null &&
+      !Array.isArray(value) &&
+      Object.keys(value as object).length > 0
+    ) {
+      for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+        visit(child, path.length > 0 ? `${path}.${key}` : key);
+      }
+      return;
+    }
+    if (isFilledFieldValue(value)) hasFilledValue = true;
+    if (!isFilledFieldValue(value)) return;
+    const formatted = formatFieldValue(value);
+    if (
+      formatted !== undefined &&
+      formatted.length > SNAPSHOT_OVERLONG_TEXT_THRESHOLD
+    ) {
+      findings.push({
+        lineNumber: record.lineNumber,
+        kind: 'overlong-text',
+        field: path,
+        message: `字段「${path}」长度为 ${formatted.length} 字符，超过单视角最大可配置字符数 ${SNAPSHOT_OVERLONG_TEXT_THRESHOLD}；运行时会按 maxCharsPerView 截断并逐行标记。`,
+      });
+    }
+  };
+  visit(record.data, '');
+  if (!hasFilledValue) {
+    findings.unshift({
+      lineNumber: record.lineNumber,
+      kind: 'empty-record',
+      field: null,
+      message: '该有效对象的所有字段都为空、仅空白或缺失，无法构造任何非空视角文本。',
+    });
+  }
+  return findings;
 }
 
 export function importSnapshot(input: ImportSnapshotRequest): Snapshot {
@@ -74,6 +126,14 @@ export function importSnapshot(input: ImportSnapshotRequest): Snapshot {
   );
   const count = (reason: (line: (typeof invalidLines)[number]) => boolean) =>
     invalidLines.filter(reason).length;
+  const recordFindings = validation.recordFindings;
+  const emptyRecordCount = recordFindings.filter((finding) => finding.kind === 'empty-record').length;
+  const overlongLines = new Set(
+    recordFindings
+      .filter((finding) => finding.kind === 'overlong-text')
+      .map((finding) => finding.lineNumber),
+  );
+  const flaggedRecordCount = new Set(recordFindings.map((finding) => finding.lineNumber)).size;
 
   const base = {
     schemaVersion: 1 as const,
@@ -90,6 +150,9 @@ export function importSnapshot(input: ImportSnapshotRequest): Snapshot {
       nonObjectLines: count((line) => line.reason === 'not_object'),
       duplicateBusinessIdGroups: validation.duplicateBusinessIds.length,
       duplicateBusinessIdRecords,
+      emptyRecordCount,
+      overlongRecordCount: overlongLines.size,
+      flaggedRecordCount,
       fieldCount: fields.length,
     },
     validation,

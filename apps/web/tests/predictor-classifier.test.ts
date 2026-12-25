@@ -8,7 +8,7 @@ import {
 } from '@workbench/api';
 import type { PredictorProtectedPair } from '@workbench/contracts';
 
-/** 受控向量：四个近似正交的类别，留一验证可校准；不依赖真实嵌入模型。 */
+/** 受控向量：四个近似正交的类别，可计算训练内留一诊断；不依赖真实嵌入模型。 */
 const LABELS: ClassifierLabel[] = [
   { labelId: 'label_a', labelName: '支付产品资料' },
   { labelId: 'label_b', labelName: '支付项目开发' },
@@ -185,13 +185,14 @@ describe('预测分类器（受控向量、公开纯函数）', () => {
     expect(unprotected.protectedPairWarning).toBeNull();
   });
 
-  it('留一验证校准：阈值与最小间隔来自排除自身后的验证样本，并记录验证统计', () => {
+  it('训练内留一诊断只给出暂定数值：不是独立验证，provisional 恒为 true 并写明原因', () => {
     const twoLabels = LABELS.slice(0, 2);
     const twoSamples = SAMPLES.filter((item) => item.labelId === 'label_a' || item.labelId === 'label_b');
     const { thresholds, validation } = calibrateThresholds({ samples: twoSamples, labels: twoLabels });
-    expect(thresholds.provisional).toBe(false);
-    expect(thresholds.source).toBe('loo-validation');
-    expect(thresholds.reason).toBeNull();
+    expect(thresholds.provisional).toBe(true);
+    expect(thresholds.source).toBe('training-loo-diagnostic');
+    expect(thresholds.reason).toContain('训练内留一');
+    expect(thresholds.reason).toContain('不是独立验证');
     // 正例（同标签最近样本）≈0.99，负例（最高跨标签）≈0.28：阈值落在两者之间
     expect(thresholds.acceptThreshold).toBeGreaterThan(0.28);
     expect(thresholds.acceptThreshold).toBeLessThan(0.99);
@@ -201,6 +202,7 @@ describe('预测分类器（受控向量、公开纯函数）', () => {
     expect(thresholds.minGap!).toBeLessThan(0.4);
     expect(validation).toMatchObject({
       method: 'leave-one-out',
+      independent: false,
       evaluatedCount: 4,
       correctTop1Count: 4,
       accuracy: 1,
@@ -219,7 +221,8 @@ describe('预测分类器（受控向量、公开纯函数）', () => {
     });
     expect(clean.thresholds.acceptThreshold).toBe(0.5);
     expect(clean.thresholds.minGap).toBe(0.5);
-    expect(clean.thresholds.provisional).toBe(false);
+    expect(clean.thresholds.provisional).toBe(true);
+    expect(clean.thresholds.source).toBe('training-loo-diagnostic');
   });
 
   it('样本不足或只有一个标签 → provisional，使用默认阈值并给出原因', () => {
@@ -245,7 +248,7 @@ describe('预测分类器（受控向量、公开纯函数）', () => {
     expect(single.thresholds.reason).toContain('只有一个标签');
   });
 
-  it('验证样本无法分开（同标签与跨标签分数完全相同）→ provisional', () => {
+  it('训练内样本无法分开（同标签与跨标签分数完全相同）→ 回退为未诊断的 provisional 默认阈值', () => {
     const identical: ClassifierSample[] = [
       sample(1, 'label_a', [1, 0]),
       sample(2, 'label_a', [1, 0]),

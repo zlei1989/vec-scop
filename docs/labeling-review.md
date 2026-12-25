@@ -58,6 +58,7 @@ LabelDefinition = {
 - 接受建议时**没有人工编辑**且已有同名标签 → 复用它，不改写已有定义；
 - 接受时带 `edits` 或 `create-label`（手工创建/编辑并接受）→ 同名则按草稿更新定义/条件并写 `label-updated`，否则新建并写 `label-created`。
 - 多个簇可绑定同一个 `labelId`；每个标签实体是数据集级共享定义。
+- **审阅后修正：编辑已有标签必须用 `update-label { labelId, label, note? }` 按稳定 ID 更新**。名称/定义/条件原地修改 `LabelDefinition`，所有簇绑定、子组、行覆写、保护对与锚点都沿用同一 ID 并立即显示新名称；如果新名称与另一个已有标签规范化同名则返回 409，绝不把改名当成新建另一个标签。`create-label`/接受新建议仍可按名称有意复用已有标签，但 UI 的「编辑标签内容」已改走 `update-label`。
 
 ### 1.3 建议状态机
 
@@ -258,6 +259,7 @@ ProtectedPair = {
   预览给出每组 `lineNumbers`、`count`、`seedLineNumbers`、`labelId/labelName`，以及最靠近该侧质心的最多 3 条代表记录 `{lineNumber, preview, similarity}`，并带 `embedding: { source:'combined-embeddings', cacheKey, dimension }`。
 - **确认后**：为每侧新建 `ReviewSubgroup`（`grp_<uuid>`，稳定 ID；`originRunId`、`originClusterId` 保留原 HDBSCAN 簇），把它们加入本运行 `subgroupIds`；先移出本运行中与待拆簇成员有交集的旧子组 ID（仅本运行）。写 `split-applied` 审计（含两侧标签名/条数/种子行与备注）；若新建了标签另有 `label-created`/`label-updated` 审计。
 - 已确认簇标签可以继续保留；子组标签在解析时优先于它。行级覆写仍最高，未被覆写的子组行 `source='subgroup'`。
+- **审阅后补的改标签动作**：`update-subgroup-label { action, subgroupId, labelId, note? }`（`POST /api/runs/[id]/review`）。只允许当前运行 `subgroupIds` 生效的子组；更新 `ReviewSubgroup.labelId/updatedAt`，写 `subgroup-label-updated` 审计（摘要含旧/新名称、成员数并提醒 override 仍优先），最终标签立即按 `override > subgroup > cluster` 重算，保护报告同步重评（改错会触发 `anchor-mismatch` 等阻断）。UI 的生效子组卡片有标签下拉与「修改子组标签」按钮。
 - 限制：只支持两侧；不能直接删除单个子组或合并子组（可对同一簇再次 `apply-split` 重新划分子组；撤回保护对请用保护动作）。
 
 ## 7.4 保护对与锚点
@@ -295,21 +297,23 @@ HTTP：`GET /api/runs/[id]/protection` → `{ protection: ProtectionReport }`（
 3. `anchor-mismatch` —— 保护对声明的锚点行不在本次运行结果里，或它当前的最终标签 ≠ 声明标签（例如后来把该行覆写成别标签、改绑簇、或在新运行里尚未重新确认）。`resolutions` 含 `override-row`、`rebind-cluster`、`remove-pair`。
 4. `row-contradiction` —— 某行被**行级覆写**为 A 或 B，但它所属的簇/子组标签是保护对另一侧（覆写与所属组标签跨保护对矛盾；无子组时看簇标签，有子组时看子组标签）。`resolutions` 含 `override-row`、`rebind-cluster`、`remove-pair`。
 
-每条冲突有稳定 ID（`conf_<pairId>_<kind>_<cluster>_<subgroup>_<lines>`）、`pairId`、`labelIds`、`clusterId | null`、`subgroupId | null`、`lineNumbers`（具体冲突行）、`sideAAnchors` / `sideBAnchors`、`message`（中文可读）、`resolutions`。
+**审阅后修正的严重程度**：每条冲突有 `severity: 'blocking' | 'warning'`。前三类（`cluster-mixed`、`subgroup-mixed`、`anchor-mismatch`）是 `blocking`；`row-contradiction` 是非锚点行覆写警告，保留在冲突列表和 UI 警告区但**不单独阻断发布**（不再额外增加 spec 之外的无条件 blocker）。一条保护对可能同时有 blocking 与 warning。
+
+每条冲突有稳定 ID（`conf_<pairId>_<kind>_<cluster>_<subgroup>_<lines>`）、`pairId`、`kind`、`severity`、`labelIds`、`clusterId | null`、`subgroupId | null`、`lineNumbers`（具体冲突行）、`sideAAnchors` / `sideBAnchors`、`message`（中文可读）、`resolutions`。
 `ProtectionReport` = `{ runId, snapshotId, checkedAt, pairs: ProtectedPairView[], conflicts, blocking, confirmedRowCount, confirmedLabelCount, anchorSuggestions }`；
-`blocking === conflicts.length > 0`。`ProtectedPairView.conflictIds` 给出该保护对的冲突。
+`blocking === conflicts.some(c => c.severity === 'blocking')`，不再等于 `conflicts.length > 0`。`ProtectedPairView` 给出全部 `conflictIds`，以及 `blockingConflictIds` / `warningIds` 供 UI 与门禁区分。
 
 **判定要点 / 何时不阻断：**
 
-- 没有保护对，或保护对存在但当前冲突为空 → 保护约束「已生效」（UI 明示）。
+- 没有保护对，或保护对存在但没有 blocking 冲突 → 保护约束「已生效」（UI 明示；可能仍列 warning）。
 - 两侧锚点被拆进**不同**的生效子组、且各自最终标签正确、没有覆写矛盾 → `cluster-mixed`/`subgroup-mixed` 解除，`anchor-mismatch` 也不报 → `blocking=false`。
 - 未拆的簇一旦同时含两侧锚点就阻断（即使这些锚点的最终标签被行覆写「暂时」改对，也算混簇）。
-- 非保护标签的行、未确认行、噪声本身都不参与混簇判定（锚点失配除外）。
+- 非保护标签的行、未确认行、噪声本身都不参与混簇判定（锚点失配除外）。非锚点行覆写即使跨保护对也只产生 warning，不额外阻断；若它被设为保护锚点，则锚点归属本身由 `anchor-mismatch` 检查。
 - 继承来的子组在重跑中继续生效，也会继续把锚点分开（见 7.1 的语义说明）；若新聚类把一个未拆分组又混入两侧锚点，会重新阻断。
 
 **发布门禁（`PublishGate`）**：`blockers` 目前会产出
 - `{ code:'no-confirmed-labels' }`：`confirmedLabelCount === 0`（没有任何已确认标签行）时阻断；
-- `{ code:'protected-pair-conflict', pairId, conflictId }`：每个保护冲突各一条（message 为对应冲突消息）。
+- `{ code:'protected-pair-conflict', pairId, conflictId }`：每个 **blocking** 保护冲突各一条（message 为对应冲突消息）；`row-contradiction` 警告不会产生 blocker。
 
 `allowed === blockers.length === 0`。**05 必须调用 `getPublishGate(runId)`（或 `assertPublishAllowed` / `getProtectionReport`）并在其后追加自己的锚点分类检查**：
 用该运行冻结分类器对 `gate.protection.pairs[*].sides[*].anchors` 中的每个锚点行预测，若预测标签不是锚点声明的 `labelId`（或不确定/未知）→ 同样必须阻断发布。
@@ -318,10 +322,11 @@ HTTP：`GET /api/runs/[id]/protection` → `{ protection: ProtectionReport }`（
 
 ## 7.6 审计与测试
 
-- 新增审计动作：`split-applied`、`protected-pair-created`、`protected-pair-updated`、`protected-pair-removed`、`subgroups-carried`（都沿用 `AuditEvent` 形状，含 `note` 可选、倒序返回）。`split-applied` 的摘要记录簇、两侧标签、条数、种子行；保护对事件摘要记录标签与锚点变化；撤回记录原锚点。
+- 新增审计动作：`split-applied`、`update-subgroup-label` 对应的 `subgroup-label-updated`、`protected-pair-created`、`protected-pair-updated`、`protected-pair-removed`、`subgroups-carried`（都沿用 `AuditEvent` 形状，含 `note` 可选、倒序返回）。`split-applied` 的摘要记录簇、两侧标签、条数、种子行；保护对事件摘要记录标签与锚点变化；撤回记录原锚点；子组改标签摘要记录旧/新标签名。
 - 新增测试（公开 API / 路由服务边界，假嵌入与假 ML 服务）：
   - `apps/web/tests/review-split.test.ts`：预览无副作用（不建标签/子组/审计、revision 不变）、两组合并不重不漏、种子归各自侧、同输入可复现、HTTP 预览契约；确认后子组稳定 ID、标签优先于簇、override 仍最高、审计；错误矩阵（种子不属于簇/不存在、同标签、同名草稿、重叠种子、整簇都是种子、坏标签）；再次应用拆分。
-  - `apps/web/tests/review-protection.test.ts`：保护对要求两个不同标签且双方锚点已确认；创建/更新锚点/撤回与审计；共享校验 `cluster-mixed`/`row-contradiction`/`subgroup-mixed`/`anchor-mismatch` 与拆分后解除；门禁（无确认标签、每个冲突一条 blocker、`assertPublishAllowed` 抛错）；重跑保留覆写/子组/种子/锚点/保护对、旧簇标签不沿用、旧运行不被改写；重跑合并簇重新阻断并在新运行重新拆分后解除。
+  - `apps/web/tests/review-protection.test.ts`：保护对要求两个不同标签且双方锚点已确认；创建/更新锚点/撤回与审计；共享校验 `cluster-mixed`/`row-contradiction`/`subgroup-mixed`/`anchor-mismatch` 与拆分后解除；门禁（无确认标签、仅 blocking 冲突产生 blocker、`assertPublishAllowed` 抛错、非锚点 row-contradiction 只是 warning 且 `getPublishGate().allowed=true`）；重跑保留覆写/子组/种子/锚点/保护对、旧簇标签不沿用、旧运行不被改写；重跑合并簇重新阻断并在新运行重新拆分后解除。
+  - `apps/web/tests/review-taxonomy.test.ts`：共享标签按 ID 改名后其他簇、子组、行覆写、保护对与锚点仍用同一 ID/新名称，同名冲突 409；修改子组标签后最终标签、override 优先级、保护冲突重评与审计。
 
 ## 7.7 本票限制 / 交接备注
 

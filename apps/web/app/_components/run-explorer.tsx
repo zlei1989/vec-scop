@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  apiCancelRun,
   apiRetryRun,
   useRun,
   useRunStream,
@@ -25,6 +26,7 @@ import {
 } from '@workbench/ui';
 import {
   ArrowLeft,
+  Ban,
   Clock,
   Loader2,
   RefreshCw,
@@ -333,6 +335,13 @@ function ConfigDetails({ run }: { run: RunDetail }) {
             <div className="font-medium text-foreground">快照与模型</div>
             <div>数据快照：{run.snapshot.filename ?? run.snapshot.id}（{run.snapshot.recordCount} 条有效记录）</div>
             <div className="text-muted-foreground">
+              本次参与 {run.stats.recordCount} 行
+              {run.config.membership.excludedLineNumbers.length > 0
+                ? `；明确排除 ${run.config.membership.excludedLineNumbers.length} 行（行 ${run.config.membership.excludedLineNumbers.join('、')}）`
+                : '；明确选择包含全部有效行'}
+              。排除记录仍保留在快照与导出中（inRun=false）。
+            </div>
+            <div className="text-muted-foreground">
               快照 ID：<code className="break-all text-foreground/80">{run.snapshot.id}</code>
             </div>
             <div className="text-muted-foreground">
@@ -427,6 +436,8 @@ export function RunExplorer({ id }: { id: string }) {
   const [selectedCluster, setSelectedCluster] = useState<number | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   useRunStream(id, (next) => {
     void mutate(next, { revalidate: false });
@@ -446,6 +457,19 @@ export function RunExplorer({ id }: { id: string }) {
       setRetryError(caught instanceof Error ? caught.message : '重试失败，请稍后再试。');
     } finally {
       setRetrying(false);
+    }
+  }
+
+  async function cancel() {
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      const next = await apiCancelRun(id);
+      await mutate(next, { revalidate: false });
+    } catch (caught) {
+      setCancelError(caught instanceof Error ? caught.message : '取消请求失败，请稍后再试。');
+    } finally {
+      setCancelling(false);
     }
   }
 
@@ -484,6 +508,7 @@ export function RunExplorer({ id }: { id: string }) {
   }
 
   const active = run.status === 'queued' || run.status === 'running';
+  const cancellationRequested = active && Boolean(run.cancelRequestedAt);
   const hasExplorerData = run.points.length > 0;
 
   return (
@@ -494,6 +519,17 @@ export function RunExplorer({ id }: { id: string }) {
           返回聚类与标签
         </Link>
         <div className="flex flex-wrap items-center gap-2">
+          {active ? (
+            <Button
+              variant="outline"
+              onClick={() => void cancel()}
+              disabled={cancelling || cancellationRequested}
+              title="协作式取消：当前阶段不会被强行中断，会在阶段结束后停止后续阶段"
+            >
+              {cancelling ? <Loader2 className="animate-spin" /> : <Ban />}
+              {cancellationRequested ? '已请求取消（等待阶段边界）' : cancelling ? '正在提交取消…' : '取消运行'}
+            </Button>
+          ) : null}
           {active ? (
             <Button variant="ghost" onClick={() => void mutate()} disabled={isValidating}>
               <RefreshCw className={cn('size-4', isValidating && 'animate-spin')} />
@@ -573,17 +609,30 @@ export function RunExplorer({ id }: { id: string }) {
         </CardContent>
       </Card>
 
-      {run.status === 'failed' ? (
-        <Alert tone="danger" title={`运行在「${run.failedStage ? STAGE_LABELS[run.failedStage] : '未知'}」阶段失败`}>
-          <div className="whitespace-pre-line">{run.error ?? '未知错误'}</div>
+      {run.status === 'failed' || run.status === 'cancelled' ? (
+        <Alert
+          tone={run.status === 'failed' ? 'danger' : 'warning'}
+          title={
+            run.status === 'failed'
+              ? `运行在「${run.failedStage ? STAGE_LABELS[run.failedStage] : '未知'}」阶段失败`
+              : '运行已取消（协作式阶段边界）'
+          }
+        >
+          <div className="whitespace-pre-line">
+            {run.status === 'failed'
+              ? run.error ?? '未知错误'
+              : '取消请求在当前阶段完成后的安全边界生效；正在执行的远程调用不会中途硬中断。已完成阶段与缓存保留，后续未完成阶段标记为 cancelled，不会继续执行。'}
+          </div>
           <div className="mt-1.5 text-[12.5px] text-muted-foreground">
-            已完成阶段和本地缓存制品仍然保留。修复原因后点击重试，将从失败阶段继续，不会重复已完成的嵌入或降维。
+            {run.status === 'failed'
+              ? '已完成阶段和本地缓存制品仍然保留。修复原因后点击重试，将从失败阶段继续，不会重复已完成的嵌入或降维。'
+              : '可点击重试从取消边界继续；已完成的嵌入/降维会按缓存复用。'}
           </div>
           {retryError ? <div className="mt-2 text-[12.5px] text-danger">重试失败：{retryError}</div> : null}
           <div className="mt-2">
             <Button onClick={() => void retry()} disabled={retrying}>
               {retrying ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-              {retrying ? '正在重试…' : '重试失败阶段'}
+              {retrying ? '正在重试…' : run.status === 'failed' ? '重试失败阶段' : '重试未完成阶段'}
             </Button>
           </div>
         </Alert>
@@ -596,6 +645,13 @@ export function RunExplorer({ id }: { id: string }) {
           后台正在执行。页面通过同源的 SSE 流实时接收阶段状态与进度，不需要手工刷新；也可以离开此页，稍后回来查看。
         </Alert>
       ) : null}
+      {cancellationRequested ? (
+        <Alert tone="warning" title="已登记取消请求，等待当前阶段的安全边界">
+          当前阶段不会被强行打断；它完成或失败后不会再启动下一阶段，届时运行与剩余阶段会持久化为 cancelled。
+          已完成的阶段和制品保留。
+        </Alert>
+      ) : null}
+      {cancelError ? <Alert tone="danger">取消失败：{cancelError}</Alert> : null}
       {run.detailError ? (
         <Alert tone="danger" title="运行结果无法完整展示">
           {run.detailError}
@@ -623,6 +679,57 @@ export function RunExplorer({ id }: { id: string }) {
             ))}
           </ul>
         </Alert>
+      ) : null}
+
+      {run.truncation.evaluatedRowCount > 0 ? (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>逐行截断标记</CardTitle>
+              <CardDescription>
+                共检查 {formatNumber(run.truncation.evaluatedRowCount)} 条参与记录，其中{' '}
+                {formatNumber(run.truncation.truncatedRowCount)} 条至少在一个视角被字符或 token 截断。
+                这里列出具体来源行号与视角，不是只有聚合计数。
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {run.truncation.rows.length === 0 ? (
+              <p className="text-[12.5px] text-muted-foreground">
+                本次运行没有字符或 token 截断的记录。
+              </p>
+            ) : (
+              <ul className="max-h-[360px] space-y-2 overflow-auto pr-1">
+                {run.truncation.rows.map((row) => (
+                  <li
+                    key={row.lineNumber}
+                    className="rounded-lg border border-border-subtle bg-background/50 px-3 py-2 text-[12px]"
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium text-foreground">行 {row.lineNumber}</span>
+                      {row.charTruncated ? <Badge tone="warning">字符截断</Badge> : null}
+                      {row.tokenTruncated ? <Badge tone="warning">token 截断</Badge> : null}
+                    </div>
+                    <div className="mt-1 text-[11.5px] leading-5 text-muted-foreground">
+                      {row.views
+                        .filter((view) => view.charTruncated || view.tokenTruncated)
+                        .map(
+                          (view) =>
+                            `视角「${view.viewName}」：${[
+                              view.charTruncated ? '字符截断' : null,
+                              view.tokenTruncated ? 'token 截断' : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' + ')}`,
+                        )
+                        .join('；')}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
       ) : null}
 
       {hasExplorerData ? (

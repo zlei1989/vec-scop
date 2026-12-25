@@ -70,7 +70,7 @@ export const ExportAnnotationsSchema = z.object({
   /** 来源文件中从 1 开始的行号；与快照行身份一致。 */
   sourceLineNumber: z.number().int().positive(),
   businessId: z.string().nullable(),
-  /** 该行是否参与本次运行（当前产品运行总是包含快照的全部有效记录）。 */
+  /** 该有效记录是否参与本次运行；被 membership.excludedLineNumbers 明确排除时为 false。 */
   inRun: z.boolean(),
   /** -1 表示 HDBSCAN 噪声；未参与运行为 null。 */
   clusterId: z.number().int().min(-1).nullable(),

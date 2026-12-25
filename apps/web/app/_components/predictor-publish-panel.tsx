@@ -47,7 +47,7 @@ export function PredictorPublishPanel({
   const protection = review.protection;
   const confirmedRows = protection?.confirmedRowCount ?? 0;
   const confirmedLabels = protection?.confirmedLabelCount ?? 0;
-  const conflicts = protection?.conflicts.length ?? 0;
+  const conflicts = protection?.conflicts.filter((conflict) => conflict.severity === 'blocking').length ?? 0;
 
   async function publish() {
     setBusy(true);
@@ -86,7 +86,10 @@ export function PredictorPublishPanel({
           <Badge tone={conflicts > 0 ? 'danger' : 'outline'}>
             保护对冲突 {conflicts}
           </Badge>
-          <span>阈值由留一验证（排除自身后预测自己）确定；样本不足时版本标记为「暂定」。</span>
+          <span>
+            阈值只来自训练内留一拟合诊断（排除自身后预测自己，但仍在训练集内）；没有真正的独立验证集，
+            因此所有预测版本均为「暂定」，每次预测都需人工确认。
+          </span>
         </div>
 
         {confirmedRows === 0 ? (
@@ -145,7 +148,9 @@ export function PredictorPublishPanel({
                 {published.thresholds.minGap === null
                   ? '不适用（只有一个标签）'
                   : published.thresholds.minGap.toFixed(3)}
-                {published.thresholds.provisional ? ' · 暂定（需人工确认）' : ' · 已由留一验证校准'}
+                {published.thresholds.provisional
+                  ? ' · 暂定（训练内诊断，非独立验证；需人工确认）'
+                  : ' · 已由独立验证校准'}
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <Link
