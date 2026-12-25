@@ -1,37 +1,56 @@
 import { randomUUID } from 'node:crypto';
 import {
   ClusterCoordinatesArtifactSchema,
+  CombinedEmbeddingsArtifactSchema,
   EffectiveLabelsResponseSchema,
   HdbscanAssignmentsArtifactSchema,
   LlmSuggestionSchema,
+  ProtectionReportSchema,
+  PublishGateSchema,
   REVIEW_SAMPLE_LIMIT,
   ReviewActionSchema,
   RunReviewViewSchema,
+  SPLIT_METHOD,
+  SplitPreviewRequestSchema,
+  SplitPreviewSchema,
   type AuditAction,
   type AuditEvent,
   type ClusterReviewState,
   type ClusterReviewView,
+  type CombinedEmbeddingsArtifact,
   type EffectiveLabelAssignment,
   type LabelDefinition,
   type LabelDraft,
   type LlmRequestBody,
   type LlmSuggestion,
   type NoiseReviewRow,
+  type ProtectedPair,
+  type ProtectedPairView,
+  type ProtectionConflict,
+  type ProtectionReport,
+  type ProtectionResolution,
+  type PublishBlocker,
+  type PublishGate,
   type ReviewAction,
   type ReviewSample,
   type ReviewState,
+  type ReviewSubgroup,
   type RunReviewView,
   type RunReviewState,
   LabelDraftSchema,
   type SampleHistoryEntry,
   type SampleReason,
   type SampleSet,
+  type SplitPreview,
+  type SplitPreviewGroup,
+  type SplitPreviewRequest,
   type SuggestionAttempt,
   type SuggestionSample,
 } from '@workbench/contracts';
 import {
   buildViewText,
   getDataDir,
+  normalizeVector,
   readCacheArtifact,
   readReviewState,
   readRun,
@@ -227,6 +246,603 @@ function clusterDistances(ctx: ReviewContext, clusterId: number): Map<number, nu
     result.set(lineNumber, coordinate ? distance(coordinate, centroid) : null);
   }
   return result;
+}
+
+/** ---------- 票 04：加权嵌入、种子拆分、子组与保护对 ---------- */
+
+function cosineSimilarity(a: readonly number[], b: readonly number[]): number {
+  if (a.length !== b.length || a.length === 0) return Number.NaN;
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    dot += a[i]! * b[i]!;
+    normA += a[i]! * a[i]!;
+    normB += b[i]! * b[i]!;
+  }
+  const denominator = Math.sqrt(normA * normB);
+  return denominator > 0 ? dot / denominator : Number.NaN;
+}
+
+function vectorMean(vectors: readonly number[][]): number[] | null {
+  if (vectors.length === 0) return null;
+  const dimension = vectors[0]!.length;
+  if (dimension === 0) return null;
+  const mean = new Array<number>(dimension).fill(0);
+  for (const vector of vectors) {
+    if (vector.length !== dimension) return null;
+    for (let i = 0; i < dimension; i += 1) mean[i] = mean[i]! + vector[i]!;
+  }
+  return mean.map((value) => value / vectors.length);
+}
+
+interface CombinedVectorIndex {
+  cacheKey: string;
+  dimension: number;
+  vectorByLine: Map<number, number[]>;
+}
+
+/** 种子拆分与发布都使用运行自己的加权组合嵌入（combined-embeddings），不用 UMAP 坐标。 */
+function loadCombinedVectors(ctx: ReviewContext): CombinedVectorIndex {
+  const ref = ctx.run.artifacts.combined;
+  if (!ref) {
+    throw new ServiceError(
+      'CONFLICT',
+      '运行还没有加权嵌入制品（combined-embeddings），无法按种子拆分；请等待运行完成或重试失败阶段。',
+    );
+  }
+  let artifact: CombinedEmbeddingsArtifact;
+  try {
+    const parsed = CombinedEmbeddingsArtifactSchema.safeParse(
+      readCacheArtifact(ref.cacheKey, 'combined-embeddings'),
+    );
+    if (!parsed.success) {
+      throw new Error(parsed.error.issues[0]?.message ?? '格式错误');
+    }
+    artifact = parsed.data;
+  } catch (error) {
+    throw new ServiceError(
+      'CONFLICT',
+      `无法读取本次运行的加权嵌入制品（${ref.cacheKey}）：${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+  }
+  const vectorByLine = new Map<number, number[]>();
+  artifact.lineNumbers.forEach((lineNumber, index) => {
+    const vector = artifact.vectors[index];
+    if (vector) vectorByLine.set(lineNumber, vector);
+  });
+  return { cacheKey: artifact.cacheKey, dimension: artifact.dimension, vectorByLine };
+}
+
+interface ResolvedSplitSide {
+  seeds: number[];
+  /** 已有标签 ID；草稿且没有同名标签时为 null（确认时才会新建）。 */
+  labelId: string | null;
+  labelName: string;
+  draft: LabelDraft | null;
+}
+
+function resolveSplitSides(
+  ctx: ReviewContext,
+  state: ReviewState,
+  clusterId: number,
+  sides: SplitPreviewRequest['sides'],
+): { resolved: [ResolvedSplitSide, ResolvedSplitSide]; members: number[] } {
+  const members = requireCluster(ctx, clusterId);
+  const memberSet = new Set(members);
+  const resolved = sides.map((side) => {
+    let labelId: string | null = null;
+    let labelName = '';
+    let draft: LabelDraft | null = null;
+    if (side.labelId !== undefined) {
+      const label = state.labels.find((candidate) => candidate.id === side.labelId);
+      if (!label) throw new ServiceError('NOT_FOUND', `标签不存在：${side.labelId}`);
+      labelId = label.id;
+      labelName = label.name;
+    } else {
+      draft = LabelDraftSchema.parse(side.label);
+      const existing = state.labels.find(
+        (candidate) => normalizeLabelName(candidate.name) === normalizeLabelName(draft!.name),
+      );
+      // 同名标签已存在：预览就显示已有 ID（确认时会按草稿更新定义，不会新建同名副本）。
+      labelId = existing?.id ?? null;
+      labelName = existing?.name ?? draft.name;
+    }
+    const seeds = [...new Set(side.seedLineNumbers)].sort((left, right) => left - right);
+    for (const line of seeds) {
+      if (memberSet.has(line)) continue;
+      if (ctx.allLineNumbers.includes(line)) {
+        const index = ctx.allLineNumbers.indexOf(line);
+        const owner = ctx.clustering?.labels[index] ?? -1;
+        throw new ServiceError(
+          'VALIDATION',
+          `种子行 ${line} 不属于簇 ${clusterId}（当前属于${owner >= 0 ? `簇 ${owner}` : '噪声'}）。种子必须取自同一个待拆分的簇。`,
+        );
+      }
+      throw new ServiceError('NOT_FOUND', `当前运行中没有来源行 ${line}，不能作为种子。`);
+    }
+    return { seeds, labelId, labelName, draft };
+  }) as [ResolvedSplitSide, ResolvedSplitSide];
+
+  const sameLabel =
+    normalizeLabelName(resolved[0].labelName) === normalizeLabelName(resolved[1].labelName) ||
+    (resolved[0].labelId !== null &&
+      resolved[1].labelId !== null &&
+      resolved[0].labelId === resolved[1].labelId);
+  if (sameLabel) {
+    throw new ServiceError(
+      'VALIDATION',
+      '拆分两侧必须使用不同的标签：不能把一个簇的两部分标成同一个标签。',
+    );
+  }
+  const overlap = resolved[0].seeds.filter((line) => resolved[1].seeds.includes(line));
+  if (overlap.length > 0) {
+    throw new ServiceError(
+      'VALIDATION',
+      `种子行 ${overlap.join(', ')} 不能同时出现在两侧；每个种子只能标一个标签。`,
+    );
+  }
+  const seedCount = resolved[0].seeds.length + resolved[1].seeds.length;
+  if (seedCount >= members.length) {
+    throw new ServiceError(
+      'VALIDATION',
+      '簇内除了种子之外没有其他成员，无法再按种子分组；请至少保留一条未标种子的簇成员。',
+    );
+  }
+  return { resolved, members };
+}
+
+interface SplitComputation {
+  preview: SplitPreview;
+  resolved: [ResolvedSplitSide, ResolvedSplitSide];
+  members: number[];
+}
+
+function computeSplit(
+  ctx: ReviewContext,
+  state: ReviewState,
+  input: SplitPreviewRequest,
+): SplitComputation {
+  const parsed = SplitPreviewRequestSchema.parse(input);
+  const { resolved, members } = resolveSplitSides(ctx, state, parsed.clusterId, parsed.sides);
+  const index = loadCombinedVectors(ctx);
+  const centroids: [number[], number[]] = [0, 1].map((side) => {
+    const vectors = resolved[side as 0 | 1].seeds.map((line) => {
+      const vector = index.vectorByLine.get(line);
+      if (!vector) {
+        throw new ServiceError(
+          'CONFLICT',
+          `种子行 ${line} 缺少本次运行的加权嵌入向量，无法拆分；请重试运行并确保嵌入阶段完成。`,
+        );
+      }
+      return vector;
+    });
+    const mean = vectorMean(vectors);
+    if (!mean) {
+      throw new ServiceError('VALIDATION', '种子样本的加权嵌入维度不一致或为空，无法拆分。');
+    }
+    try {
+      return normalizeVector(mean);
+    } catch {
+      throw new ServiceError(
+        'VALIDATION',
+        '两侧种子样本的加权嵌入范数为 0（例如种子文本为空），无法计算分组；请改选有内容的种子。',
+      );
+    }
+  }) as [number[], number[]];
+
+  const separation = cosineSimilarity(centroids[0], centroids[1]);
+  if (!Number.isFinite(separation) || separation >= 1 - 1e-9) {
+    throw new ServiceError(
+      'VALIDATION',
+      '两侧种子的加权嵌入几乎相同，无法给出可区分的分组；请改选种子，或调整文本视角权重后重新运行。',
+    );
+  }
+
+  const seedSide = new Map<number, 0 | 1>();
+  for (const line of resolved[0].seeds) seedSide.set(line, 0);
+  for (const line of resolved[1].seeds) seedSide.set(line, 1);
+  const similarityCache = new Map<number, [number, number]>();
+  for (const line of members) {
+    const vector = index.vectorByLine.get(line);
+    if (!vector) {
+      throw new ServiceError(
+        'CONFLICT',
+        `簇 ${parsed.clusterId} 的成员行 ${line} 缺少加权嵌入向量，无法按种子分组；请重试运行并确保嵌入阶段完成。`,
+      );
+    }
+    const pair: [number, number] = [
+      cosineSimilarity(centroids[0], vector),
+      cosineSimilarity(centroids[1], vector),
+    ];
+    if (!Number.isFinite(pair[0]) || !Number.isFinite(pair[1])) {
+      throw new ServiceError(
+        'CONFLICT',
+        `簇 ${parsed.clusterId} 的成员行 ${line} 的加权嵌入无效（范数为 0 或非有限值），无法分组。`,
+      );
+    }
+    similarityCache.set(line, pair);
+  }
+  const sideOf = new Map<number, 0 | 1>();
+  for (const line of members) {
+    const forced = seedSide.get(line);
+    if (forced !== undefined) {
+      sideOf.set(line, forced);
+      continue;
+    }
+    const [similarity0, similarity1] = similarityCache.get(line)!;
+    sideOf.set(line, similarity0 >= similarity1 ? 0 : 1);
+  }
+
+  const groups = [0, 1].map((side) => {
+    const sideIndex = side as 0 | 1;
+    const lineNumbers = members.filter((line) => sideOf.get(line) === sideIndex);
+    const representativeRows = lineNumbers
+      .map((line) => ({
+        lineNumber: line,
+        similarity: similarityCache.get(line)![sideIndex],
+      }))
+      .sort(
+        (left, right) => right.similarity - left.similarity || left.lineNumber - right.lineNumber,
+      )
+      .slice(0, 3)
+      .map((row) => {
+        const record = ctx.recordsByLine.get(row.lineNumber);
+        return {
+          lineNumber: row.lineNumber,
+          preview: record ? previewOf(buildSampleText(ctx.run, record)) : '（数据快照缺少该行）',
+          similarity: Number(row.similarity.toFixed(6)),
+        };
+      });
+    const group: SplitPreviewGroup = {
+      side: sideIndex,
+      labelId: resolved[sideIndex].labelId,
+      labelName: resolved[sideIndex].labelName,
+      seedLineNumbers: [...resolved[sideIndex].seeds],
+      lineNumbers,
+      count: lineNumbers.length,
+      representatives: representativeRows,
+    };
+    return group;
+  }) as [SplitPreviewGroup, SplitPreviewGroup];
+
+  const preview = SplitPreviewSchema.parse({
+    clusterId: parsed.clusterId,
+    clusterSize: members.length,
+    groups,
+    method: SPLIT_METHOD,
+    embedding: {
+      source: 'combined-embeddings',
+      cacheKey: index.cacheKey,
+      dimension: index.dimension,
+    },
+    generatedAt: nowIso(),
+  });
+  return { preview, resolved, members };
+}
+
+/** 预览拆分：只读计算，不创建标签/子组，也不写审计。 */
+export function previewRunSplit(
+  runId: string,
+  input: SplitPreviewRequest | unknown,
+): SplitPreview {
+  const ctx = loadContext(runId);
+  requireClustering(ctx);
+  const parsed = SplitPreviewRequestSchema.parse(input);
+  const { state } = readOrCreateState(ctx);
+  return computeSplit(ctx, state, parsed).preview;
+}
+
+function applicableSubgroups(
+  state: ReviewState,
+  runState: RunReviewState | undefined,
+): ReviewSubgroup[] {
+  if (!runState) return [];
+  const ids = new Set(runState.subgroupIds);
+  return state.subgroups.filter((subgroup) => ids.has(subgroup.id));
+}
+
+function subgroupByLine(subgroups: readonly ReviewSubgroup[]): Map<number, ReviewSubgroup> {
+  const result = new Map<number, ReviewSubgroup>();
+  for (const subgroup of subgroups) {
+    for (const line of subgroup.lineNumbers) {
+      if (!result.has(line)) result.set(line, subgroup);
+    }
+  }
+  return result;
+}
+
+/** 最终标签解析的纯计算：override > subgroup > cluster > none（噪声不自动获得簇标签）。 */
+function computeEffectiveAssignments(
+  ctx: ReviewContext,
+  state: ReviewState,
+  runState: RunReviewState | undefined,
+): EffectiveLabelAssignment[] {
+  const clustering = requireClustering(ctx);
+  const labelById = new Map(state.labels.map((label) => [label.id, label]));
+  const overrides = new Map(state.rowOverrides.map((override) => [override.lineNumber, override]));
+  const subgroups = applicableSubgroups(state, runState);
+  const subgroupOfLine = subgroupByLine(subgroups);
+  return clustering.lineNumbers.map((lineNumber, index) => {
+    const clusterId = clustering.labels[index] ?? -1;
+    const subgroup = subgroupOfLine.get(lineNumber) ?? null;
+    const subgroupId = subgroup?.id ?? null;
+    const override = overrides.get(lineNumber);
+    if (override) {
+      const label = override.labelId ? labelById.get(override.labelId) : null;
+      return {
+        lineNumber,
+        clusterId,
+        labelId: label?.id ?? null,
+        labelName: label?.name ?? null,
+        source: 'override' as const,
+        overridden: true,
+        explicitlyUnclassified: override.labelId === null,
+        subgroupId,
+      };
+    }
+    if (subgroup) {
+      const label = labelById.get(subgroup.labelId) ?? null;
+      if (label) {
+        return {
+          lineNumber,
+          clusterId,
+          labelId: label.id,
+          labelName: label.name,
+          source: 'subgroup' as const,
+          overridden: false,
+          explicitlyUnclassified: false,
+          subgroupId,
+        };
+      }
+    }
+    if (clusterId >= 0) {
+      const cluster = clusterStateOf(runState, clusterId);
+      const label = cluster?.labelId ? labelById.get(cluster.labelId) : null;
+      if (label) {
+        return {
+          lineNumber,
+          clusterId,
+          labelId: label.id,
+          labelName: label.name,
+          source: 'cluster' as const,
+          overridden: false,
+          explicitlyUnclassified: false,
+          subgroupId,
+        };
+      }
+    }
+    return {
+      lineNumber,
+      clusterId,
+      labelId: null,
+      labelName: null,
+      source: 'none' as const,
+      overridden: false,
+      explicitlyUnclassified: false,
+      subgroupId,
+    };
+  });
+}
+
+/**
+ * 共享的硬冲突检查（05 发布前调用）。
+ *
+ * 对每个保护对（A × B）：
+ * 1. `anchor-mismatch`：锚点行不再是其声明的已确认标签（或不在本次运行里）；
+ * 2. `subgroup-mixed`：某个生效子组同时包含 A、B 两侧的锚点；
+ * 3. `cluster-mixed`：某个簇中未被任何生效子组覆盖的成员同时包含 A、B 两侧的锚点（未拆分）；
+ * 4. `row-contradiction`：某行被人工覆写为 A（或 B），但它所属的簇/子组标签是另一边。
+ *
+ * 只要存在任一冲突，`blocking` 就是 true；没有冲突才是「保护约束已生效」。
+ */
+function buildProtectionReport(ctx: ReviewContext, state: ReviewState): ProtectionReport {
+  const runState = state.runs[ctx.run.id];
+  const assignments = computeEffectiveAssignments(ctx, state, runState);
+  const assignmentByLine = new Map(assignments.map((item) => [item.lineNumber, item]));
+  const labelById = new Map(state.labels.map((label) => [label.id, label]));
+  const labelNameOf = (labelId: string | null | undefined): string =>
+    labelId ? labelById.get(labelId)?.name ?? labelId : '未标注';
+  const runLines = new Set(ctx.allLineNumbers);
+  const subgroups = applicableSubgroups(state, runState);
+  const subgroupOfLine = subgroupByLine(subgroups);
+  const clusterLabel = new Map<number, string | null>();
+  for (const clusterId of ctx.clusterIds) {
+    clusterLabel.set(clusterId, runState?.clusters[String(clusterId)]?.labelId ?? null);
+  }
+
+  const conflicts: ProtectionConflict[] = [];
+  const pairs: ProtectedPairView[] = [];
+  for (const pair of state.protectedPairs) {
+    const [sideA, sideB] = pair.sides;
+    const nameA = labelNameOf(sideA.labelId);
+    const nameB = labelNameOf(sideB.labelId);
+    const pairConflicts: ProtectionConflict[] = [];
+    const pushConflict = (input: {
+      kind: ProtectionConflict['kind'];
+      message: string;
+      clusterId: number | null;
+      subgroupId: string | null;
+      lineNumbers: number[];
+      sideAAnchors: number[];
+      sideBAnchors: number[];
+      resolutions: ProtectionResolution[];
+    }): void => {
+      const lineNumbers = [...new Set(input.lineNumbers)].sort((left, right) => left - right);
+      const conflict: ProtectionConflict = {
+        id: `conf_${pair.id}_${input.kind}_${input.clusterId ?? 'x'}_${
+          input.subgroupId ?? 'x'
+        }_${lineNumbers.join('_')}`,
+        pairId: pair.id,
+        kind: input.kind,
+        message: input.message,
+        clusterId: input.clusterId,
+        subgroupId: input.subgroupId,
+        labelIds: [sideA.labelId, sideB.labelId],
+        lineNumbers,
+        sideAAnchors: input.sideAAnchors,
+        sideBAnchors: input.sideBAnchors,
+        resolutions: input.resolutions,
+      };
+      pairConflicts.push(conflict);
+      conflicts.push(conflict);
+    };
+
+    // 1) 锚点完整性：锚点必须仍是该标签的已确认记录。
+    for (const sideIndex of [0, 1] as const) {
+      const side = pair.sides[sideIndex];
+      const declaredName = labelNameOf(side.labelId);
+      for (const line of side.anchors) {
+        const assignment = assignmentByLine.get(line);
+        if (!assignment) {
+          pushConflict({
+            kind: 'anchor-mismatch',
+            message: `保护对「${nameA}」×「${nameB}」的锚点行 ${line} 不在当前运行的聚类结果中，无法确认它仍属于「${declaredName}」。请更换锚点或撤回保护对。`,
+            clusterId: null,
+            subgroupId: null,
+            lineNumbers: [line],
+            sideAAnchors: sideIndex === 0 ? [line] : [],
+            sideBAnchors: sideIndex === 1 ? [line] : [],
+            resolutions: ['override-row', 'remove-pair'],
+          });
+          continue;
+        }
+        if (assignment.labelId !== side.labelId) {
+          pushConflict({
+            kind: 'anchor-mismatch',
+            message: `锚点行 ${line} 当前最终标签为「${labelNameOf(assignment.labelId)}」，不再是保护标签「${declaredName}」。请把该行改回/重新确认标签、更换锚点或撤回保护对。`,
+            clusterId: assignment.clusterId,
+            subgroupId: assignment.subgroupId,
+            lineNumbers: [line],
+            sideAAnchors: sideIndex === 0 ? [line] : [],
+            sideBAnchors: sideIndex === 1 ? [line] : [],
+            resolutions: ['override-row', 'rebind-cluster', 'remove-pair'],
+          });
+        }
+      }
+    }
+
+    // 2) 子组混入两侧锚点。
+    for (const subgroup of subgroups) {
+      const memberSet = new Set(subgroup.lineNumbers.filter((line) => runLines.has(line)));
+      const anchorsA = sideA.anchors.filter((line) => memberSet.has(line));
+      const anchorsB = sideB.anchors.filter((line) => memberSet.has(line));
+      if (anchorsA.length === 0 || anchorsB.length === 0) continue;
+      pushConflict({
+        kind: 'subgroup-mixed',
+        message: `复核子组 ${subgroup.id}（标签「${labelNameOf(subgroup.labelId)}」）同时包含保护对「${nameA}」×「${nameB}」两侧的锚点（行 ${anchorsA.join(', ')} 与 ${anchorsB.join(', ')}）。请用行覆写改标这些行、重新拆分或撤回保护对。`,
+        clusterId: assignmentByLine.get(anchorsA[0]!)?.clusterId ?? null,
+        subgroupId: subgroup.id,
+        lineNumbers: [...anchorsA, ...anchorsB],
+        sideAAnchors: anchorsA,
+        sideBAnchors: anchorsB,
+        resolutions: ['override-row', 'remove-pair'],
+      });
+    }
+
+    // 3) 未拆分的簇（未被生效子组覆盖的成员）同时包含两侧锚点。
+    for (const clusterId of ctx.clusterIds) {
+      const leftover = (ctx.clusterMembers.get(clusterId) ?? []).filter(
+        (line) => !subgroupOfLine.has(line),
+      );
+      const leftoverSet = new Set(leftover);
+      const anchorsA = sideA.anchors.filter((line) => leftoverSet.has(line));
+      const anchorsB = sideB.anchors.filter((line) => leftoverSet.has(line));
+      if (anchorsA.length === 0 || anchorsB.length === 0) continue;
+      pushConflict({
+        kind: 'cluster-mixed',
+        message: `簇 ${clusterId} 还没有按种子拆分，却同时包含保护对「${nameA}」×「${nameB}」两侧的已确认锚点（行 ${anchorsA.join(', ')} 与 ${anchorsB.join(', ')}）。请在簇 ${clusterId} 内按种子拆成两个子组，或调整锚点/撤回保护对。`,
+        clusterId,
+        subgroupId: null,
+        lineNumbers: [...anchorsA, ...anchorsB],
+        sideAAnchors: anchorsA,
+        sideBAnchors: anchorsB,
+        resolutions: ['split-cluster', 'override-row', 'remove-pair'],
+      });
+    }
+
+    // 4) 人工覆写与所属簇/子组标签落在保护对两边。
+    for (const assignment of assignments) {
+      if (assignment.source !== 'override' || assignment.labelId === null) continue;
+      if (assignment.labelId !== sideA.labelId && assignment.labelId !== sideB.labelId) continue;
+      const subgroup = subgroupOfLine.get(assignment.lineNumber) ?? null;
+      const groupLabelId = subgroup
+        ? subgroup.labelId
+        : assignment.clusterId >= 0
+          ? clusterLabel.get(assignment.clusterId) ?? null
+          : null;
+      const otherLabelId =
+        assignment.labelId === sideA.labelId ? sideB.labelId : sideA.labelId;
+      if (groupLabelId !== otherLabelId) continue;
+      const groupText = subgroup
+        ? `复核子组 ${subgroup.id}`
+        : `簇 ${assignment.clusterId}`;
+      pushConflict({
+        kind: 'row-contradiction',
+        message: `行 ${assignment.lineNumber} 被人工覆写为「${labelNameOf(assignment.labelId)}」，但它所属的${groupText} 的标签为「${labelNameOf(groupLabelId)}」，同时落在保护对「${nameA}」×「${nameB}」的两边。请把该行改回所属组标签、移出该子组/改绑簇标签，或撤回保护对。`,
+        clusterId: assignment.clusterId,
+        subgroupId: subgroup?.id ?? null,
+        lineNumbers: [assignment.lineNumber],
+        sideAAnchors: [],
+        sideBAnchors: [],
+        resolutions: ['override-row', 'rebind-cluster', 'remove-pair'],
+      });
+    }
+
+    pairs.push({
+      id: pair.id,
+      sides: [
+        { labelId: sideA.labelId, labelName: nameA, anchors: [...sideA.anchors] },
+        { labelId: sideB.labelId, labelName: nameB, anchors: [...sideB.anchors] },
+      ],
+      createdAt: pair.createdAt,
+      updatedAt: pair.updatedAt,
+      note: pair.note,
+      conflictIds: pairConflicts.map((conflict) => conflict.id),
+    });
+  }
+
+  const confirmed = assignments.filter((item) => item.labelId !== null);
+  const confirmedLabelIds = new Set(confirmed.map((item) => item.labelId!));
+  // 自动建议锚点：优先使用本运行各簇当前样本（人工看得到的卡片），再补其他已确认行。
+  const anchorSuggestions = state.labels
+    .map((label) => {
+      const confirmedLines = confirmed
+        .filter((item) => item.labelId === label.id)
+        .map((item) => item.lineNumber);
+      if (confirmedLines.length === 0) return null;
+      const preferred: number[] = [];
+      for (const clusterId of ctx.clusterIds) {
+        const cluster = runState?.clusters[String(clusterId)];
+        if (!cluster || cluster.labelId !== label.id) continue;
+        for (const item of cluster.samples?.items ?? []) {
+          if (confirmedLines.includes(item.lineNumber)) preferred.push(item.lineNumber);
+        }
+      }
+      for (const subgroup of subgroups) {
+        if (subgroup.labelId !== label.id) continue;
+        for (const seed of subgroup.seedLineNumbers) {
+          if (confirmedLines.includes(seed)) preferred.push(seed);
+        }
+      }
+      const lineNumbers = [...new Set([...preferred, ...confirmedLines])].slice(0, 3);
+      return { labelId: label.id, labelName: label.name, lineNumbers };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  return ProtectionReportSchema.parse({
+    runId: ctx.run.id,
+    snapshotId: ctx.run.snapshot.id,
+    checkedAt: nowIso(),
+    pairs,
+    conflicts,
+    blocking: conflicts.length > 0,
+    confirmedRowCount: confirmed.length,
+    confirmedLabelCount: confirmedLabelIds.size,
+    anchorSuggestions,
+  });
 }
 
 /** ---------- 确定性抽样：随机 + 代表（高成员强度/靠中心）+ 差异（低成员强度/远离中心） ---------- */
@@ -456,9 +1072,19 @@ function ensureRunReview(
   let changed = false;
   let runState: RunReviewState | undefined = state.runs[ctx.run.id];
   if (!runState) {
-    runState = { runId: ctx.run.id, createdAt: now, updatedAt: now, clusters: {} };
+    runState = {
+      runId: ctx.run.id,
+      createdAt: now,
+      updatedAt: now,
+      clusters: {},
+      subgroupIds: [],
+      subgroupsCarried: true,
+    };
     state.runs[ctx.run.id] = runState;
     changed = true;
+    if (carryForwardSubgroups(ctx, state, runState, now)) {
+      runState.updatedAt = now;
+    }
   }
   for (const clusterId of ctx.clusterIds) {
     const key = String(clusterId);
@@ -501,6 +1127,51 @@ function ensureRunReview(
     }
   }
   return changed;
+}
+
+/**
+ * 票 04 的重跑保留：新运行初始化时按「快照行身份」继承最近一个有子组划分的运行的子组 ID。
+ * 只复制子组引用（子组定义在 state.subgroups 里按行号保存），不复制旧簇的标签绑定；
+ * 旧运行自己的 subgroupIds 不变，所以后来在新运行里的拆分 / 改标签不会改写旧运行的最终标签。
+ */
+function carryForwardSubgroups(
+  ctx: ReviewContext,
+  state: ReviewState,
+  runState: RunReviewState,
+  now: string,
+): boolean {
+  const source = Object.values(state.runs)
+    .filter((candidate) => candidate.runId !== runState.runId && candidate.subgroupIds.length > 0)
+    .sort(
+      (left, right) =>
+        right.createdAt.localeCompare(left.createdAt) || right.runId.localeCompare(left.runId),
+    )[0];
+  if (!source) return false;
+  const runLines = new Set(ctx.allLineNumbers);
+  const carried: ReviewSubgroup[] = [];
+  for (const subgroupId of source.subgroupIds) {
+    const subgroup = state.subgroups.find((candidate) => candidate.id === subgroupId);
+    if (!subgroup) continue;
+    if (!subgroup.lineNumbers.some((line) => runLines.has(line))) continue;
+    if (runState.subgroupIds.includes(subgroupId)) continue;
+    runState.subgroupIds.push(subgroupId);
+    carried.push(subgroup);
+  }
+  if (carried.length === 0) return false;
+  appendAudit(state, {
+    snapshotId: ctx.run.snapshot.id,
+    runId: ctx.run.id,
+    clusterId: null,
+    lineNumber: null,
+    action: 'subgroups-carried',
+    note: null,
+    summary: `从运行 ${source.runId} 按行身份继承 ${carried.length} 个复核子组划分（共 ${carried.reduce(
+      (sum, subgroup) => sum + subgroup.lineNumbers.length,
+      0,
+    )} 行）；旧簇标签不自动沿用，需在新簇上重新复核。`,
+    at: now,
+  });
+  return true;
 }
 
 function clusterStateOf(runState: RunReviewState | undefined, clusterId: number): ClusterReviewState | null {
@@ -722,6 +1393,9 @@ function buildReviewView(ctx: ReviewContext, state: ReviewState): RunReviewView 
     labels: state.labels,
     clusters,
     overrides: [...state.rowOverrides].sort((left, right) => left.lineNumber - right.lineNumber),
+    subgroups: applicableSubgroups(state, runState),
+    protectedPairs: state.protectedPairs,
+    protection: ctx.clustering ? buildProtectionReport(ctx, state) : null,
     noise: buildNoiseRows(ctx, state),
     llm: {
       configured: llm.configured,
@@ -752,57 +1426,75 @@ export function getRunAudit(runId: string) {
   };
 }
 
-/** ---------- 最终标签解析（04/05 复用；override 优先于已接受簇标签，噪声不自动得到标签） ---------- */
-
+/**
+ * 最终标签解析（05/06 复用）：override > subgroup > cluster > none。
+ * 噪声不自动获得簇标签；被人工覆写、或被人工拆入复核子组的噪声行属于显式人工确认。
+ * 首次读取时会懒初始化该运行的复核状态（含重跑的保留规则与样本），与 GET review 一致。
+ */
 export function getEffectiveLabels(runId: string): EffectiveLabelAssignment[] {
   const ctx = loadContext(runId);
-  const clustering = requireClustering(ctx);
+  requireClustering(ctx);
   const { state } = readOrCreateState(ctx);
-  const labelById = new Map(state.labels.map((label) => [label.id, label]));
-  const overrides = new Map(state.rowOverrides.map((override) => [override.lineNumber, override]));
-  const runState = state.runs[runId];
-  const assignments: EffectiveLabelAssignment[] = clustering.lineNumbers.map((lineNumber, index) => {
-    const clusterId = clustering.labels[index] ?? -1;
-    const override = overrides.get(lineNumber);
-    if (override) {
-      const label = override.labelId ? labelById.get(override.labelId) : null;
-      return {
-        lineNumber,
-        clusterId,
-        labelId: label?.id ?? null,
-        labelName: label?.name ?? null,
-        source: 'override' as const,
-        overridden: true,
-        explicitlyUnclassified: override.labelId === null,
-      };
-    }
-    if (clusterId >= 0) {
-      const cluster = clusterStateOf(runState, clusterId);
-      const label = cluster?.labelId ? labelById.get(cluster.labelId) : null;
-      if (label) {
-        return {
-          lineNumber,
-          clusterId,
-          labelId: label.id,
-          labelName: label.name,
-          source: 'cluster' as const,
-          overridden: false,
-          explicitlyUnclassified: false,
-        };
-      }
-    }
-    return {
-      lineNumber,
-      clusterId,
-      labelId: null,
-      labelName: null,
-      source: 'none' as const,
-      overridden: false,
-      explicitlyUnclassified: false,
-    };
-  });
+  if (ensureRunReview(ctx, state, nowIso())) persistState(state);
+  const assignments = computeEffectiveAssignments(ctx, state, state.runs[runId]);
   const response = EffectiveLabelsResponseSchema.parse({ runId, assignments });
   return response.assignments;
+}
+
+/** 当前运行的保护对、锚点、冲突与可作锚点的已确认行（共享校验入口，05 发布前调用）。 */
+export function getProtectionReport(runId: string): ProtectionReport {
+  const ctx = loadContext(runId);
+  requireClustering(ctx);
+  const { state } = readOrCreateState(ctx);
+  if (ensureRunReview(ctx, state, nowIso())) persistState(state);
+  return buildProtectionReport(ctx, state);
+}
+
+/**
+ * 票 04 给 05 的发布门禁：没有已确认标签，或任一保护对冲突（混簇 / 混子组 / 锚点失配 / 行覆写矛盾）
+ * 时 allowed=false。05 还需在此之后追加自己的「分类器对锚点的预测是否正确」检查。
+ */
+export function getPublishGate(runId: string): PublishGate {
+  const protection = getProtectionReport(runId);
+  const blockers: PublishBlocker[] = [];
+  if (protection.confirmedLabelCount === 0) {
+    blockers.push({
+      code: 'no-confirmed-labels',
+      message:
+        '还没有任何已确认标签（已接受簇标签、复核子组或被覆写的行）。请先完成人工复核再发布预测版本。',
+      pairId: null,
+      conflictId: null,
+    });
+  }
+  for (const conflict of protection.conflicts) {
+    blockers.push({
+      code: 'protected-pair-conflict',
+      message: conflict.message,
+      pairId: conflict.pairId,
+      conflictId: conflict.id,
+    });
+  }
+  return PublishGateSchema.parse({
+    runId,
+    snapshotId: protection.snapshotId,
+    checkedAt: protection.checkedAt,
+    allowed: blockers.length === 0,
+    blockers,
+    protection,
+  });
+}
+
+/** 05 可直接调用：不通过时抛 409（error.context.blockers 里是结构化阻断原因）。 */
+export function assertPublishAllowed(runId: string): PublishGate {
+  const gate = getPublishGate(runId);
+  if (!gate.allowed) {
+    throw new ServiceError(
+      'CONFLICT',
+      `当前运行还不能发布预测版本：${gate.blockers.map((blocker) => blocker.message).join('；')}`,
+      { blockers: gate.blockers },
+    );
+  }
+  return gate;
 }
 
 /** ---------- 复核动作 ---------- */
@@ -1380,6 +2072,270 @@ function regenerateSamplesAction(
   });
 }
 
+/** ---------- 票 04：应用拆分与保护对动作 ---------- */
+
+function labelNameInState(state: ReviewState, labelId: string | null): string {
+  return labelId ? state.labels.find((label) => label.id === labelId)?.name ?? labelId : '未标注';
+}
+
+function applySplitAction(
+  ctx: ReviewContext,
+  state: ReviewState,
+  runState: RunReviewState,
+  clusterId: number,
+  action: { sides: SplitPreviewRequest['sides']; note?: string },
+): void {
+  // 确认时重新计算同一份分区（与预览同源同输入，结果确定）。
+  const computation = computeSplit(ctx, state, { clusterId, sides: action.sides });
+  const at = nowIso();
+  const note = normalizeNote(action.note);
+  const labelIds: string[] = [];
+  for (const side of computation.resolved) {
+    if (side.draft) {
+      const { label } = upsertLabel(ctx, state, side.draft, at, note, true);
+      labelIds.push(label.id);
+    } else if (side.labelId) {
+      const label = state.labels.find((candidate) => candidate.id === side.labelId);
+      if (!label) throw new ServiceError('NOT_FOUND', `标签不存在：${side.labelId}`);
+      labelIds.push(label.id);
+    } else {
+      throw new ServiceError('INTERNAL', '拆分侧的标签无法解析。');
+    }
+  }
+  if (labelIds[0] === labelIds[1]) {
+    throw new ServiceError('VALIDATION', '拆分两侧必须使用不同的标签。');
+  }
+  const memberSet = new Set(computation.members);
+  // 只替换「本运行」中与待拆簇重叠的子组（继承来的旧划分或再拆分）；旧运行的 subgroupIds 不受影响。
+  const replacedIds = runState.subgroupIds.filter((subgroupId) => {
+    const subgroup = state.subgroups.find((candidate) => candidate.id === subgroupId);
+    return subgroup ? subgroup.lineNumbers.some((line) => memberSet.has(line)) : false;
+  });
+  runState.subgroupIds = runState.subgroupIds.filter((subgroupId) => !replacedIds.includes(subgroupId));
+
+  const created: ReviewSubgroup[] = [];
+  for (const group of computation.preview.groups) {
+    const subgroup: ReviewSubgroup = {
+      id: `grp_${randomUUID()}`,
+      labelId: labelIds[group.side]!,
+      seedLineNumbers: [...group.seedLineNumbers],
+      lineNumbers: [...group.lineNumbers],
+      originRunId: ctx.run.id,
+      originClusterId: clusterId,
+      createdAt: at,
+      updatedAt: at,
+      note,
+    };
+    state.subgroups.push(subgroup);
+    runState.subgroupIds.push(subgroup.id);
+    created.push(subgroup);
+  }
+  runState.updatedAt = at;
+  appendAudit(state, {
+    snapshotId: ctx.run.snapshot.id,
+    runId: ctx.run.id,
+    clusterId,
+    lineNumber: null,
+    action: 'split-applied',
+    labelId: null,
+    note,
+    summary: `按种子拆分簇 ${clusterId}：${created
+      .map(
+        (subgroup) =>
+          `「${labelNameInState(state, subgroup.labelId)}」${subgroup.lineNumbers.length} 条（种子 ${subgroup.seedLineNumbers.join(', ')}）`,
+      )
+      .join(' / ')}${replacedIds.length > 0 ? `；替换本运行中 ${replacedIds.length} 个重叠子组` : ''}`,
+    at,
+  });
+}
+
+function normalizeProtectedSides(
+  sides: ProtectedPair['sides'],
+): ProtectedPair['sides'] {
+  return [
+    {
+      labelId: sides[0].labelId,
+      anchors: [...new Set(sides[0].anchors)].sort((left, right) => left - right),
+    },
+    {
+      labelId: sides[1].labelId,
+      anchors: [...new Set(sides[1].anchors)].sort((left, right) => left - right),
+    },
+  ];
+}
+
+function protectedPairKey(sides: ProtectedPair['sides']): string {
+  return [sides[0].labelId, sides[1].labelId].sort().join('|');
+}
+
+/**
+ * 保护对与锚点的硬约束：两侧标签必须存在且不同；每个锚点行必须是「当前运行里已确认属于该标签」的记录，
+ * 否则给出可读错误（不能把未确认行当锚点）。两侧各至少一个锚点由契约保证。
+ */
+function validateProtectedSides(
+  ctx: ReviewContext,
+  state: ReviewState,
+  runState: RunReviewState,
+  sides: ProtectedPair['sides'],
+): void {
+  const labelById = new Map(state.labels.map((label) => [label.id, label]));
+  for (const side of sides) {
+    if (!labelById.has(side.labelId)) {
+      throw new ServiceError('NOT_FOUND', `标签不存在：${side.labelId}`);
+    }
+  }
+  if (sides[0].labelId === sides[1].labelId) {
+    throw new ServiceError('VALIDATION', '保护对的两侧必须是两个不同的标签。');
+  }
+  for (const side of sides) {
+    if (new Set(side.anchors).size !== side.anchors.length) {
+      throw new ServiceError('VALIDATION', '同一标签的锚点行不能重复。');
+    }
+  }
+  const overlap = sides[0].anchors.filter((line) => sides[1].anchors.includes(line));
+  if (overlap.length > 0) {
+    throw new ServiceError('VALIDATION', `行 ${overlap.join(', ')} 不能同时作为保护对两侧的锚点。`);
+  }
+  const assignments = computeEffectiveAssignments(ctx, state, runState);
+  const byLine = new Map(assignments.map((item) => [item.lineNumber, item]));
+  for (const side of sides) {
+    const name = labelById.get(side.labelId)!.name;
+    for (const line of side.anchors) {
+      const assignment = byLine.get(line);
+      if (!assignment) {
+        throw new ServiceError('VALIDATION', `行 ${line} 不在当前运行的聚类结果中，不能作为锚点。`);
+      }
+      if (assignment.labelId !== side.labelId) {
+        const current = assignment.labelId
+          ? `当前最终标签为「${labelById.get(assignment.labelId)?.name ?? assignment.labelId}」`
+          : '当前未标注';
+        throw new ServiceError(
+          'VALIDATION',
+          `锚点行 ${line} ${current}，不是标签「${name}」的已确认记录。请先接受簇标签、拆入对应子组或人工覆写该行并确认标签，再设为锚点。`,
+        );
+      }
+    }
+  }
+}
+
+function createProtectedPairAction(
+  ctx: ReviewContext,
+  state: ReviewState,
+  runState: RunReviewState,
+  action: { sides: ProtectedPair['sides']; note?: string },
+): void {
+  validateProtectedSides(ctx, state, runState, action.sides);
+  const key = protectedPairKey(action.sides);
+  if (state.protectedPairs.some((pair) => protectedPairKey(pair.sides) === key)) {
+    throw new ServiceError(
+      'CONFLICT',
+      `标签「${labelNameInState(state, action.sides[0].labelId)}」与「${labelNameInState(
+        state,
+        action.sides[1].labelId,
+      )}」已经建立了保护对；可更换锚点或先撤回原保护对。`,
+    );
+  }
+  const at = nowIso();
+  const note = normalizeNote(action.note);
+  const sides = normalizeProtectedSides(action.sides);
+  const pair: ProtectedPair = {
+    id: `pair_${randomUUID()}`,
+    sides,
+    createdAt: at,
+    updatedAt: at,
+    note,
+  };
+  state.protectedPairs.push(pair);
+  appendAudit(state, {
+    snapshotId: ctx.run.snapshot.id,
+    runId: ctx.run.id,
+    clusterId: null,
+    lineNumber: null,
+    action: 'protected-pair-created',
+    labelId: null,
+    note,
+    summary: `建立不可合并保护对「${labelNameInState(state, sides[0].labelId)}」×「${labelNameInState(
+      state,
+      sides[1].labelId,
+    )}」：锚点行 ${sides[0].anchors.join(', ')} / ${sides[1].anchors.join(', ')}`,
+    at,
+  });
+}
+
+function updateProtectedPairAction(
+  ctx: ReviewContext,
+  state: ReviewState,
+  runState: RunReviewState,
+  action: { pairId: string; sides: ProtectedPair['sides']; note?: string },
+): void {
+  const pair = state.protectedPairs.find((candidate) => candidate.id === action.pairId);
+  if (!pair) throw new ServiceError('NOT_FOUND', `保护对不存在：${action.pairId}`);
+  validateProtectedSides(ctx, state, runState, action.sides);
+  const key = protectedPairKey(action.sides);
+  if (
+    state.protectedPairs.some(
+      (candidate) => candidate.id !== pair.id && protectedPairKey(candidate.sides) === key,
+    )
+  ) {
+    throw new ServiceError('CONFLICT', '这两个标签已经由另一个保护对保护；请直接更新那个保护对。');
+  }
+  const at = nowIso();
+  const note = action.note !== undefined ? normalizeNote(action.note) : pair.note;
+  const previous = normalizeProtectedSides(pair.sides);
+  const next = normalizeProtectedSides(action.sides);
+  pair.sides = next;
+  pair.updatedAt = at;
+  pair.note = note;
+  appendAudit(state, {
+    snapshotId: ctx.run.snapshot.id,
+    runId: ctx.run.id,
+    clusterId: null,
+    lineNumber: null,
+    action: 'protected-pair-updated',
+    labelId: null,
+    note,
+    summary: `更新保护对「${labelNameInState(state, next[0].labelId)}」×「${labelNameInState(
+      state,
+      next[1].labelId,
+    )}」的锚点：${next
+      .map((side, index) => {
+        const before = previous[index]?.anchors.join(', ') ?? '';
+        const after = side.anchors.join(', ');
+        return `「${labelNameInState(state, side.labelId)}」[${before}] → [${after}]`;
+      })
+      .join('；')}`,
+    at,
+  });
+}
+
+function removeProtectedPairAction(
+  ctx: ReviewContext,
+  state: ReviewState,
+  action: { pairId: string; note?: string },
+): void {
+  const index = state.protectedPairs.findIndex((candidate) => candidate.id === action.pairId);
+  if (index < 0) throw new ServiceError('NOT_FOUND', `保护对不存在：${action.pairId}`);
+  const [pair] = state.protectedPairs.splice(index, 1);
+  const at = nowIso();
+  const note = normalizeNote(action.note);
+  appendAudit(state, {
+    snapshotId: ctx.run.snapshot.id,
+    runId: ctx.run.id,
+    clusterId: null,
+    lineNumber: null,
+    action: 'protected-pair-removed',
+    labelId: null,
+    note,
+    summary: pair
+      ? `撤回保护对「${labelNameInState(state, pair.sides[0].labelId)}」×「${labelNameInState(
+          state,
+          pair.sides[1].labelId,
+        )}」（锚点行 ${pair.sides[0].anchors.join(', ')} / ${pair.sides[1].anchors.join(', ')}）`
+      : `撤回保护对 ${action.pairId}`,
+    at,
+  });
+}
+
 export async function applyReviewAction(
   runId: string,
   input: ReviewAction | unknown,
@@ -1464,6 +2420,34 @@ export async function applyReviewAction(
         throw new ServiceError('NOT_FOUND', `当前运行中不存在非噪声簇 ${action.clusterId}。`);
       }
       await requestSuggestionAction(ctx, state, runState, cluster);
+      changed = true;
+      break;
+    }
+    case 'apply-split': {
+      requireCluster(ctx, action.clusterId);
+      const cluster = clusterStateOf(runState, action.clusterId);
+      if (!cluster) {
+        throw new ServiceError('NOT_FOUND', `当前运行中不存在非噪声簇 ${action.clusterId}。`);
+      }
+      applySplitAction(ctx, state, runState, action.clusterId, action);
+      changed = true;
+      break;
+    }
+    case 'create-protected-pair': {
+      requireClustering(ctx);
+      createProtectedPairAction(ctx, state, runState, action);
+      changed = true;
+      break;
+    }
+    case 'update-protected-pair': {
+      requireClustering(ctx);
+      updateProtectedPairAction(ctx, state, runState, action);
+      changed = true;
+      break;
+    }
+    case 'remove-protected-pair': {
+      requireClustering(ctx);
+      removeProtectedPairAction(ctx, state, action);
       changed = true;
       break;
     }

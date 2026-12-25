@@ -1,17 +1,22 @@
 'use client';
 
-import { apiApplyReviewAction, useRunReview } from '@workbench/base';
+import { apiApplyReviewAction, apiPreviewRunSplit, useRunReview } from '@workbench/base';
 import type {
   AuditAction,
   AuditEvent,
   ClusterReviewView,
   LabelDefinition,
   LlmSuggestion,
+  ProtectedPairView,
+  ProtectionReport,
   ReviewAction,
   ReviewSample,
+  ReviewSubgroup,
   RunDetail,
   RunReviewView,
   SampleReason,
+  SplitPreview,
+  SplitSideInput,
   SuggestionAttempt,
 } from '@workbench/contracts';
 import {
@@ -39,6 +44,9 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  Scissors,
+  ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Tag,
   Trash2,
@@ -87,6 +95,11 @@ const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   'cluster-label-accepted': '接受簇标签',
   'row-override-set': '设置行覆写',
   'row-override-cleared': '清除行覆写',
+  'split-applied': '应用种子拆分',
+  'protected-pair-created': '建立保护对',
+  'protected-pair-updated': '更换保护对锚点',
+  'protected-pair-removed': '撤回保护对',
+  'subgroups-carried': '继承复核子组',
 };
 
 const HISTORY_ACTION_LABELS: Record<string, string> = {
@@ -101,11 +114,21 @@ function auditTone(action: AuditAction): UiBadgeTone {
     action === 'cluster-label-accepted' ||
     action === 'label-created' ||
     action === 'suggestion-succeeded' ||
-    action === 'row-override-set'
+    action === 'row-override-set' ||
+    action === 'split-applied' ||
+    action === 'protected-pair-created'
   ) {
     return 'success';
   }
-  if (action === 'suggestion-requested' || action === 'label-updated') return 'info';
+  if (
+    action === 'suggestion-requested' ||
+    action === 'label-updated' ||
+    action === 'protected-pair-updated' ||
+    action === 'protected-pair-removed' ||
+    action === 'subgroups-carried'
+  ) {
+    return 'info';
+  }
   if (action === 'suggestion-rejected') return 'warning';
   return 'neutral';
 }
@@ -200,11 +223,347 @@ function LabelContent({ label }: { label: LabelDefinition }) {
   );
 }
 
+const NEW_LABEL_CHOICE = '__new_label__';
+
+function labelNameOf(labels: LabelDefinition[], labelId: string | null): string {
+  if (!labelId) return '未标注';
+  return labels.find((label) => label.id === labelId)?.name ?? labelId;
+}
+
+/** 票 04：按种子拆分混合簇（先预览、再确认；确认才写子组与标签）。 */
+function SplitPanel({
+  runId,
+  clusterId,
+  samples,
+  labels,
+  subgroups,
+  busy,
+  note,
+  onAction,
+}: {
+  runId: string;
+  clusterId: number;
+  samples: ReviewSample[];
+  labels: LabelDefinition[];
+  subgroups: ReviewSubgroup[];
+  busy: string | null;
+  note: string;
+  onAction: (action: ReviewAction, key: string) => Promise<boolean>;
+}) {
+  const [seedA, setSeedA] = useState<number[]>([]);
+  const [seedB, setSeedB] = useState<number[]>([]);
+  const [choiceA, setChoiceA] = useState<string>(labels[0]?.id ?? '');
+  const [choiceB, setChoiceB] = useState<string>(labels[1]?.id ?? '');
+  const [newNameA, setNewNameA] = useState('');
+  const [newNameB, setNewNameB] = useState('');
+  const [preview, setPreview] = useState<SplitPreview | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  // 复核状态变化（新标签、应用拆分）后，旧的预览不再可信，必须重新预览。
+  useEffect(() => {
+    setPreview(null);
+  }, [subgroups, labels.length]);
+
+  function toggleSeed(side: 'a' | 'b', lineNumber: number) {
+    setPreview(null);
+    setLocalError(null);
+    if (side === 'a') {
+      setSeedA((current) =>
+        current.includes(lineNumber)
+          ? current.filter((line) => line !== lineNumber)
+          : [...current, lineNumber],
+      );
+      setSeedB((current) => current.filter((line) => line !== lineNumber));
+    } else {
+      setSeedB((current) =>
+        current.includes(lineNumber)
+          ? current.filter((line) => line !== lineNumber)
+          : [...current, lineNumber],
+      );
+      setSeedA((current) => current.filter((line) => line !== lineNumber));
+    }
+  }
+
+  function sideInput(side: 'a' | 'b'): SplitSideInput | null {
+    const seeds = side === 'a' ? seedA : seedB;
+    const choice = side === 'a' ? choiceA : choiceB;
+    const name = (side === 'a' ? newNameA : newNameB).trim();
+    if (seeds.length === 0 || choice === '') return null;
+    if (choice === NEW_LABEL_CHOICE) {
+      if (name.length === 0) return null;
+      return {
+        seedLineNumbers: seeds,
+        label: { name, definition: '', includeWhen: [], excludeWhen: [] },
+      };
+    }
+    return { seedLineNumbers: seeds, labelId: choice };
+  }
+
+  function buildSides(): [SplitSideInput, SplitSideInput] | null {
+    const first = sideInput('a');
+    const second = sideInput('b');
+    if (!first || !second) {
+      setLocalError('请为两侧各选择至少 1 个种子样本，并指定已有标签或填写新标签名称。');
+      return null;
+    }
+    return [first, second];
+  }
+
+  async function runPreview() {
+    setLocalError(null);
+    const sides = buildSides();
+    if (!sides) return;
+    setPreviewing(true);
+    try {
+      const next = await apiPreviewRunSplit(runId, { clusterId, sides });
+      setPreview(next);
+    } catch (caught) {
+      setPreview(null);
+      setLocalError(caught instanceof Error ? caught.message : '预览拆分失败，请稍后再试。');
+    } finally {
+      setPreviewing(false);
+    }
+  }
+
+  async function applySplit() {
+    setLocalError(null);
+    const sides = buildSides();
+    if (!sides) return;
+    const ok = await onAction(
+      { action: 'apply-split', clusterId, sides, note: optionalNote(note) },
+      'split',
+    );
+    if (ok) {
+      setPreview(null);
+      setSeedA([]);
+      setSeedB([]);
+    }
+  }
+
+  const disabled = busy !== null || previewing;
+
+  return (
+    <section
+      aria-labelledby={`split-title-${clusterId}`}
+      className="space-y-3 border-t border-border-subtle pt-4"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <Scissors className="size-4 text-primary" />
+        <h4 id={`split-title-${clusterId}`} className="text-[13px] font-semibold text-foreground">
+          按种子拆分混合簇
+        </h4>
+        <Badge tone="outline">先预览再确认</Badge>
+        <Badge tone="neutral">同一加权嵌入</Badge>
+      </div>
+      <p className="text-[12px] leading-5 text-muted-foreground">
+        从下方样本里给两侧各选至少 1 个种子并指定标签（可选已有标签或新建）。系统用本次运行的同一加权嵌入为簇内其余成员分组；
+        预览不会写入标签或子组，只有点「确认应用拆分」才会生成带稳定 ID 的复核子组（属于原簇，标签优先于簇标签）。
+      </p>
+
+      {subgroups.length > 0 ? (
+        <ul className="grid gap-1.5 md:grid-cols-2">
+          {subgroups.map((subgroup) => (
+            <li
+              key={subgroup.id}
+              className="rounded-lg border border-border-subtle bg-background/50 px-3 py-2 text-[11.5px] leading-5"
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge tone="info">{labelNameOf(labels, subgroup.labelId)}</Badge>
+                <span className="font-medium text-foreground">{subgroup.lineNumbers.length} 条</span>
+                {subgroup.originRunId !== runId ? (
+                  <Badge tone="neutral">继承自先前运行</Badge>
+                ) : null}
+                <span className="text-muted-foreground">{subgroup.id.slice(0, 14)}…</span>
+              </div>
+              <div className="text-muted-foreground">
+                种子行 {subgroup.seedLineNumbers.join(', ')} · 成员行{' '}
+                {subgroup.lineNumbers.join(', ')}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div className="space-y-2 rounded-xl border border-border-subtle bg-background/50 p-3">
+        <div className="text-[11.5px] font-medium text-muted-foreground">
+          种子样本（来自本簇当前样本，每个样本只能属于一侧）
+        </div>
+        {samples.length === 0 ? (
+          <p className="text-[12px] text-muted-foreground">该簇当前没有样本可选。</p>
+        ) : (
+          <ul className="space-y-1">
+            {samples.map((sample) => (
+              <li key={sample.lineNumber} className="flex flex-wrap items-center gap-2 text-[12px]">
+                <span className="min-w-0 flex-1 truncate text-foreground/90">
+                  #{sample.sampleNo} · 行 {sample.lineNumber} · {sample.preview.slice(0, 70)}
+                </span>
+                <label className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    aria-label={`行 ${sample.lineNumber} 作为标签 1 的种子`}
+                    checked={seedA.includes(sample.lineNumber)}
+                    onChange={() => toggleSeed('a', sample.lineNumber)}
+                    className="size-3.5"
+                  />
+                  标签 1 种子
+                </label>
+                <label className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    aria-label={`行 ${sample.lineNumber} 作为标签 2 的种子`}
+                    checked={seedB.includes(sample.lineNumber)}
+                    onChange={() => toggleSeed('b', sample.lineNumber)}
+                    className="size-3.5"
+                  />
+                  标签 2 种子
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="grid gap-3 pt-1 md:grid-cols-2">
+          <div className="space-y-1.5 rounded-lg border border-border-subtle bg-background/60 p-2.5">
+            <div className="text-[11.5px] font-medium text-muted-foreground">
+              标签 1（侧 A）· 已选 {seedA.length} 个种子
+            </div>
+            <select
+              aria-label="标签 1"
+              value={choiceA}
+              onChange={(event) => {
+                setChoiceA(event.target.value);
+                setPreview(null);
+              }}
+              className="h-8 w-full rounded-lg border border-border bg-surface px-2 text-[12px] text-foreground"
+            >
+              <option value="">选择标签…</option>
+              {labels.map((label) => (
+                <option key={label.id} value={label.id}>
+                  {label.name}
+                </option>
+              ))}
+              <option value={NEW_LABEL_CHOICE}>＋ 新建标签…</option>
+            </select>
+            {choiceA === NEW_LABEL_CHOICE ? (
+              <Input
+                aria-label="新标签 1 名称"
+                value={newNameA}
+                onChange={(event) => {
+                  setNewNameA(event.target.value);
+                  setPreview(null);
+                }}
+                placeholder="新标签名称（确认时才创建）"
+                className="h-8 text-[12.5px]"
+              />
+            ) : null}
+          </div>
+          <div className="space-y-1.5 rounded-lg border border-border-subtle bg-background/60 p-2.5">
+            <div className="text-[11.5px] font-medium text-muted-foreground">
+              标签 2（侧 B）· 已选 {seedB.length} 个种子
+            </div>
+            <select
+              aria-label="标签 2"
+              value={choiceB}
+              onChange={(event) => {
+                setChoiceB(event.target.value);
+                setPreview(null);
+              }}
+              className="h-8 w-full rounded-lg border border-border bg-surface px-2 text-[12px] text-foreground"
+            >
+              <option value="">选择标签…</option>
+              {labels.map((label) => (
+                <option key={label.id} value={label.id}>
+                  {label.name}
+                </option>
+              ))}
+              <option value={NEW_LABEL_CHOICE}>＋ 新建标签…</option>
+            </select>
+            {choiceB === NEW_LABEL_CHOICE ? (
+              <Input
+                aria-label="新标签 2 名称"
+                value={newNameB}
+                onChange={(event) => {
+                  setNewNameB(event.target.value);
+                  setPreview(null);
+                }}
+                placeholder="新标签名称（确认时才创建）"
+                className="h-8 text-[12.5px]"
+              />
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          className="h-8 px-2.5 text-[12px]"
+          onClick={() => void runPreview()}
+          disabled={disabled || samples.length === 0}
+        >
+          {previewing ? <Loader2 className="animate-spin" /> : <Scissors />}
+          {previewing ? '正在计算分组…' : preview ? '重新预览拆分' : '预览拆分'}
+        </Button>
+        {preview ? (
+          <Button
+            className="h-8 px-2.5 text-[12px]"
+            onClick={() => void applySplit()}
+            disabled={disabled}
+          >
+            {busy !== null ? <Loader2 className="animate-spin" /> : <Check />}
+            确认应用拆分
+          </Button>
+        ) : null}
+        {preview ? (
+          <span className="text-[11.5px] text-muted-foreground">
+            {preview.clusterSize} 条成员 · {preview.groups[0].count} / {preview.groups[1].count}
+          </span>
+        ) : null}
+      </div>
+      {localError ? <Alert tone="danger">{localError}</Alert> : null}
+
+      {preview ? (
+        <div className="grid gap-2.5 md:grid-cols-2">
+          {preview.groups.map((group) => (
+            <div
+              key={group.side}
+              className="rounded-xl border border-primary/25 bg-primary-soft/25 p-3"
+            >
+              <div className="flex flex-wrap items-center gap-1.5 text-[12.5px]">
+                <Badge tone="info">{group.labelName}</Badge>
+                <span className="font-semibold text-foreground">{group.count} 条</span>
+                <span className="text-[11.5px] text-muted-foreground">
+                  种子行 {group.seedLineNumbers.join(', ')}
+                </span>
+              </div>
+              <p className="mt-1 break-words text-[11.5px] leading-5 text-muted-foreground">
+                全部成员行：{group.lineNumbers.join(', ')}
+              </p>
+              <ul className="mt-1 space-y-1">
+                {group.representatives.map((representative) => (
+                  <li
+                    key={representative.lineNumber}
+                    className="text-[11.5px] leading-5 text-foreground/90"
+                  >
+                    行 {representative.lineNumber}（相似度 {representative.similarity.toFixed(3)}）：
+                    {representative.preview}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 /** 单个簇的样本、建议与人工复核区。 */
 function ClusterReviewPanel({
   run,
   view,
   labels,
+  subgroups,
   llm,
   busy,
   actionError,
@@ -213,6 +572,7 @@ function ClusterReviewPanel({
   run: RunDetail;
   view: ClusterReviewView;
   labels: LabelDefinition[];
+  subgroups: ReviewSubgroup[];
   llm: RunReviewView['llm'];
   busy: string | null;
   actionError: string | null;
@@ -234,6 +594,12 @@ function ClusterReviewPanel({
     () => members.filter((point) => !sampleLines.has(point.lineNumber)),
     [members, sampleLines],
   );
+  const clusterSubgroups = useMemo(() => {
+    const memberLines = new Set(members.map((point) => point.lineNumber));
+    return subgroups.filter((subgroup) =>
+      subgroup.lineNumbers.some((lineNumber) => memberLines.has(lineNumber)),
+    );
+  }, [subgroups, members]);
 
   const [note, setNote] = useState('');
   const [removeLine, setRemoveLine] = useState<number | ''>('');
@@ -539,6 +905,17 @@ function ClusterReviewPanel({
           </details>
         ) : null}
       </section>
+
+      <SplitPanel
+        runId={run.id}
+        clusterId={clusterId}
+        samples={items}
+        labels={labels}
+        subgroups={clusterSubgroups}
+        busy={busy}
+        note={note}
+        onAction={onAction}
+      />
 
       <section
         aria-labelledby={`llm-title-${clusterId}`}
@@ -859,7 +1236,7 @@ function SuggestionDraftCard({
       </p>
       {suggestion.possibleMixed ? (
         <Alert tone="warning" className="mt-2">
-          模型认为样本可能混合多个类别。可以考虑拒绝建议、人工重新命名，或在后续票中拆分该簇。
+           模型认为样本可能混合多个类别。可以考虑拒绝建议、人工重新命名，或在本簇下方按种子拆分该簇。
         </Alert>
       ) : null}
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -1385,6 +1762,464 @@ function NoiseReviewPanel({
   );
 }
 
+const CONFLICT_KIND_LABELS: Record<string, string> = {
+  'cluster-mixed': '未拆分簇混入两侧锚点',
+  'subgroup-mixed': '同一子组混入两侧锚点',
+  'row-contradiction': '行覆写与所属组标签矛盾',
+  'anchor-mismatch': '锚点标签失配',
+};
+
+const RESOLUTION_HINTS: Record<string, string> = {
+  'split-cluster': '在对应簇里用两侧锚点作种子拆分',
+  'override-row': '用行级覆写改回/改标该行',
+  'rebind-cluster': '在对应簇重新绑定正确标签',
+  'remove-pair': '撤回保护对',
+};
+
+/** 票 04：不可合并保护对、锚点与共享硬冲突检查。发布前阻断也读取同一份校验结果。 */
+function ProtectionPanel({
+  review,
+  busy,
+  actionError,
+  onAction,
+}: {
+  review: RunReviewView;
+  busy: string | null;
+  actionError: string | null;
+  onAction: (action: ReviewAction, key: string) => Promise<boolean>;
+}) {
+  const protection: ProtectionReport | null = review.protection;
+  const labels = review.labels;
+  const suggestions = protection?.anchorSuggestions ?? [];
+  const [editingPairId, setEditingPairId] = useState<string | null>(null);
+  const [labelA, setLabelA] = useState('');
+  const [labelB, setLabelB] = useState('');
+  const [anchorsA, setAnchorsA] = useState<number[]>([]);
+  const [anchorsB, setAnchorsB] = useState<number[]>([]);
+  const [customA, setCustomA] = useState('');
+  const [customB, setCustomB] = useState('');
+  const [note, setNote] = useState('');
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const guessedA = labels.find((label) => label.id === labelA)?.id ?? labels[0]?.id ?? '';
+  const guessedB =
+    labels.find((label) => label.id === labelB && label.id !== guessedA)?.id ??
+    labels.find((label) => label.id !== guessedA)?.id ??
+    '';
+
+  // 默认选中两个标签并从「已确认行」建议里各取一个锚点；用户可以更换。
+  useEffect(() => {
+    if (editingPairId) return;
+    if (guessedA && !labelA) {
+      setLabelA(guessedA);
+      setAnchorsA((suggestions.find((item) => item.labelId === guessedA)?.lineNumbers ?? []).slice(0, 1));
+    }
+    if (guessedB && !labelB) {
+      setLabelB(guessedB);
+      setAnchorsB((suggestions.find((item) => item.labelId === guessedB)?.lineNumbers ?? []).slice(0, 1));
+    }
+  }, [editingPairId, guessedA, guessedB, labelA, labelB, suggestions]);
+
+  // 正在编辑的保护对被撤回/删除后，回到新建表单。
+  useEffect(() => {
+    if (editingPairId && protection && !protection.pairs.some((pair) => pair.id === editingPairId)) {
+      setEditingPairId(null);
+      setNote('');
+    }
+  }, [editingPairId, protection]);
+
+  function suggestionLines(labelId: string): number[] {
+    return suggestions.find((item) => item.labelId === labelId)?.lineNumbers ?? [];
+  }
+
+  function changeLabel(side: 'a' | 'b', labelId: string) {
+    setLocalError(null);
+    const hinted = suggestionLines(labelId).slice(0, 1);
+    if (side === 'a') {
+      setLabelA(labelId);
+      setAnchorsA(hinted);
+    } else {
+      setLabelB(labelId);
+      setAnchorsB(hinted);
+    }
+  }
+
+  function toggleAnchor(side: 'a' | 'b', lineNumber: number) {
+    setLocalError(null);
+    if (side === 'a') {
+      setAnchorsA((current) =>
+        current.includes(lineNumber)
+          ? current.filter((line) => line !== lineNumber)
+          : [...current, lineNumber],
+      );
+    } else {
+      setAnchorsB((current) =>
+        current.includes(lineNumber)
+          ? current.filter((line) => line !== lineNumber)
+          : [...current, lineNumber],
+      );
+    }
+  }
+
+  function addCustomAnchor(side: 'a' | 'b') {
+    const raw = side === 'a' ? customA : customB;
+    const lineNumber = Number(raw.trim());
+    if (!Number.isInteger(lineNumber) || lineNumber <= 0) {
+      setLocalError('请输入正整数来源行号作为锚点。');
+      return;
+    }
+    setLocalError(null);
+    if (side === 'a') {
+      setAnchorsA((current) => (current.includes(lineNumber) ? current : [...current, lineNumber]));
+      setCustomA('');
+    } else {
+      setAnchorsB((current) => (current.includes(lineNumber) ? current : [...current, lineNumber]));
+      setCustomB('');
+    }
+  }
+
+  function editPair(pair: ProtectedPairView) {
+    setEditingPairId(pair.id);
+    setLabelA(pair.sides[0].labelId);
+    setLabelB(pair.sides[1].labelId);
+    setAnchorsA([...pair.sides[0].anchors]);
+    setAnchorsB([...pair.sides[1].anchors]);
+    setNote(pair.note ?? '');
+    setLocalError(null);
+  }
+
+  function resetForm() {
+    setEditingPairId(null);
+    setNote('');
+    setLocalError(null);
+  }
+
+  async function submitPair() {
+    setLocalError(null);
+    if (!labelA || !labelB) {
+      setLocalError('请选择两个不同的标签后再建立保护对。');
+      return;
+    }
+    if (labelA === labelB) {
+      setLocalError('保护对两侧必须是不同的标签。');
+      return;
+    }
+    if (anchorsA.length === 0 || anchorsB.length === 0) {
+      setLocalError('两侧各至少需要 1 个锚点：锚点必须是该标签在当前运行里已确认的行。');
+      return;
+    }
+    const sides = [
+      { labelId: labelA, anchors: anchorsA },
+      { labelId: labelB, anchors: anchorsB },
+    ] as [{ labelId: string; anchors: number[] }, { labelId: string; anchors: number[] }];
+    const ok = await onAction(
+      editingPairId
+        ? {
+            action: 'update-protected-pair',
+            pairId: editingPairId,
+            sides,
+            note: optionalNote(note),
+          }
+        : { action: 'create-protected-pair', sides, note: optionalNote(note) },
+      editingPairId ? `pair-update:${editingPairId}` : 'pair-create',
+    );
+    if (ok) {
+      setEditingPairId(null);
+      setNote('');
+    }
+  }
+
+  const duplicatePair = Boolean(
+    !editingPairId &&
+      labelA &&
+      labelB &&
+      labelA !== labelB &&
+      protection?.pairs.some(
+        (pair) =>
+          (pair.sides[0].labelId === labelA && pair.sides[1].labelId === labelB) ||
+          (pair.sides[0].labelId === labelB && pair.sides[1].labelId === labelA),
+      ),
+  );
+
+  function anchorPicker(side: 'a' | 'b', labelId: string) {
+    const suggested = suggestionLines(labelId);
+    const selected = side === 'a' ? anchorsA : anchorsB;
+    const extras = selected.filter((line) => !suggested.includes(line));
+    return (
+      <div className="space-y-1.5">
+        <div className="text-[11.5px] text-muted-foreground">
+          锚点（已确认属于「{labelNameOf(labels, labelId)}」的行，可多选/更换）
+        </div>
+        {suggested.length === 0 ? (
+          <p className="text-[11.5px] leading-5 text-warning">
+            该标签还没有已确认行，不能设为锚点。请先给簇/行确认这个标签，或换一个已确认的标签。
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {suggested.map((lineNumber) => (
+              <button
+                key={lineNumber}
+                type="button"
+                onClick={() => toggleAnchor(side, lineNumber)}
+                aria-pressed={selected.includes(lineNumber)}
+                className={cn(
+                  'rounded-md border px-1.5 py-0.5 text-[11.5px] tabular-nums transition-colors',
+                  selected.includes(lineNumber)
+                    ? 'border-primary/50 bg-primary-soft text-primary'
+                    : 'border-border-subtle bg-background text-muted-foreground hover:text-foreground',
+                )}
+              >
+                行 {lineNumber}
+              </button>
+            ))}
+          </div>
+        )}
+        {extras.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {extras.map((lineNumber) => (
+              <button
+                key={lineNumber}
+                type="button"
+                onClick={() => toggleAnchor(side, lineNumber)}
+                className="rounded-md border border-primary/40 bg-primary-soft px-1.5 py-0.5 text-[11.5px] tabular-nums text-primary"
+                title="点击移除"
+              >
+                行 {lineNumber} ×
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <div className="flex items-center gap-1.5">
+          <Input
+            aria-label={side === 'a' ? '添加其他已确认锚点行 A' : '添加其他已确认锚点行 B'}
+            value={side === 'a' ? customA : customB}
+            onChange={(event) =>
+              side === 'a' ? setCustomA(event.target.value) : setCustomB(event.target.value)
+            }
+            placeholder="其他已确认行号"
+            className="h-7 w-32 text-[12px]"
+          />
+          <Button
+            variant="ghost"
+            className="h-7 px-2 text-[11.5px]"
+            onClick={() => addCustomAnchor(side)}
+            disabled={busy !== null}
+          >
+            添加锚点行
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <CardTitle>不可合并保护对与发布阻断</CardTitle>
+            <CardDescription>
+              把两个已确认的不同标签声明为不可合并，并各附至少一个已确认锚点。任一未拆分簇、复核子组同时混入两侧锚点，
+              锚点标签失配，或行覆写与所属组标签落在保护对两边，都会阻断发布；拆分、改标或撤回保护后才解除。
+            </CardDescription>
+          </div>
+          {protection ? (
+            protection.blocking ? (
+              <Badge tone="danger">阻断冲突 {protection.conflicts.length}</Badge>
+            ) : protection.pairs.length > 0 ? (
+              <Badge tone="success">保护约束已生效</Badge>
+            ) : (
+              <Badge tone="neutral">尚未设置保护对</Badge>
+            )
+          ) : null}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {protection && protection.blocking ? (
+          <Alert tone="danger" title={`有 ${protection.conflicts.length} 个阻断冲突，未解决前不能发布预测版本`}>
+            <ul className="mt-1 space-y-2">
+              {protection.conflicts.map((conflict) => (
+                <li
+                  key={conflict.id}
+                  className="rounded-lg border border-danger/25 bg-background/70 px-3 py-2"
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge tone="danger">
+                      {CONFLICT_KIND_LABELS[conflict.kind] ?? conflict.kind}
+                    </Badge>
+                    {conflict.clusterId !== null ? (
+                      <span className="text-[11.5px] text-muted-foreground">
+                        簇 {conflict.clusterId}
+                      </span>
+                    ) : null}
+                    {conflict.subgroupId ? (
+                      <span className="text-[11.5px] text-muted-foreground">
+                        子组 {conflict.subgroupId.slice(0, 14)}…
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-[12px] leading-5 text-foreground/95">{conflict.message}</p>
+                  <p className="mt-0.5 text-[11.5px] leading-5 text-muted-foreground">
+                    具体行：{conflict.lineNumbers.join(', ')}。解决入口：
+                    {conflict.resolutions
+                      .map((resolution) => RESOLUTION_HINTS[resolution] ?? resolution)
+                      .join(' / ')}
+                    。
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </Alert>
+        ) : protection && protection.pairs.length > 0 ? (
+          <Alert tone="success">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="size-4" />
+              保护约束已生效：{protection.pairs.length} 个保护对当前没有冲突（已确认{' '}
+              {protection.confirmedLabelCount} 个标签 / {protection.confirmedRowCount} 行）。
+            </span>
+          </Alert>
+        ) : (
+          <Alert tone="info" title="还没有受保护标签对">
+            冲突检查需要先建立保护对。至少两个已确认标签后，可在下方选择标签并各选至少一个已确认锚点。
+          </Alert>
+        )}
+        {actionError ? <Alert tone="danger">{actionError}</Alert> : null}
+        {localError ? <Alert tone="danger">{localError}</Alert> : null}
+
+        {protection && protection.pairs.length > 0 ? (
+          <ul className="space-y-2">
+            {protection.pairs.map((pair) => (
+              <li
+                key={pair.id}
+                className="rounded-xl border border-border-subtle bg-background/50 p-3"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-foreground">
+                    <ShieldAlert className="size-3.5 text-primary" />「{pair.sides[0].labelName}」×「
+                    {pair.sides[1].labelName}」
+                  </span>
+                  <Badge tone={pair.conflictIds.length > 0 ? 'danger' : 'success'}>
+                    {pair.conflictIds.length > 0
+                      ? `${pair.conflictIds.length} 个冲突`
+                      : '无冲突'}
+                  </Badge>
+                  <span className="ml-auto flex flex-wrap gap-1.5">
+                    <Button
+                      variant="outline"
+                      className="h-7 px-2 text-[11.5px]"
+                      onClick={() => editPair(pair)}
+                      disabled={busy !== null}
+                    >
+                      更换锚点
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="h-7 px-2 text-[11.5px]"
+                      onClick={() =>
+                        void onAction(
+                          {
+                            action: 'remove-protected-pair',
+                            pairId: pair.id,
+                            note: optionalNote(note),
+                          },
+                          `pair-remove:${pair.id}`,
+                        )
+                      }
+                      disabled={busy !== null}
+                    >
+                      撤回保护
+                    </Button>
+                  </span>
+                </div>
+                <p className="mt-1 text-[11.5px] leading-5 text-muted-foreground">
+                  锚点：「{pair.sides[0].labelName}」行 {pair.sides[0].anchors.join(', ')} ·「
+                  {pair.sides[1].labelName}」行 {pair.sides[1].anchors.join(', ')}
+                  {pair.note ? ` · 备注：${pair.note}` : ''}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <div className="rounded-xl border border-border-subtle bg-background/50 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-[13px] font-semibold text-foreground">
+              {editingPairId ? '更换保护对锚点' : '建立保护对'}
+            </h4>
+            {editingPairId ? (
+              <Button variant="ghost" className="h-7 px-2 text-[11.5px]" onClick={resetForm}>
+                取消编辑
+              </Button>
+            ) : null}
+          </div>
+          {labels.length < 2 ? (
+            <p className="mt-1.5 text-[12px] leading-5 text-muted-foreground">
+              至少需要两个已确认标签才能建立保护对。请先复核不同簇并接受/手工确认标签，或确认行级覆写。
+            </p>
+          ) : (
+            <>
+              <div className="mt-2.5 grid gap-3 md:grid-cols-2">
+                <div className="space-y-2">
+                  <div className="text-[11.5px] font-medium text-muted-foreground">标签 A</div>
+                  <select
+                    aria-label="保护对标签 A"
+                    value={guessedA}
+                    onChange={(event) => changeLabel('a', event.target.value)}
+                    className="h-8 w-full rounded-lg border border-border bg-surface px-2 text-[12.5px] text-foreground"
+                  >
+                    {labels.map((label) => (
+                      <option key={label.id} value={label.id}>
+                        {label.name}
+                      </option>
+                    ))}
+                  </select>
+                  {guessedA ? anchorPicker('a', guessedA) : null}
+                </div>
+                <div className="space-y-2">
+                  <div className="text-[11.5px] font-medium text-muted-foreground">标签 B</div>
+                  <select
+                    aria-label="保护对标签 B"
+                    value={guessedB}
+                    onChange={(event) => changeLabel('b', event.target.value)}
+                    className="h-8 w-full rounded-lg border border-border bg-surface px-2 text-[12.5px] text-foreground"
+                  >
+                    {labels.map((label) => (
+                      <option key={label.id} value={label.id}>
+                        {label.name}
+                      </option>
+                    ))}
+                  </select>
+                  {guessedB ? anchorPicker('b', guessedB) : null}
+                </div>
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <Input
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  placeholder="备注（可选），写入审计"
+                  className="h-8 w-64 max-w-full text-[12.5px]"
+                />
+                <Button
+                  className="h-8 px-2.5 text-[12.5px]"
+                  onClick={() => void submitPair()}
+                  disabled={busy !== null || duplicatePair}
+                >
+                  {editingPairId ? '保存锚点' : '建立保护对'}
+                </Button>
+                {duplicatePair ? (
+                  <span className="text-[11.5px] text-muted-foreground">
+                    这两个标签已有保护对；可点击上方「更换锚点」。
+                  </span>
+                ) : null}
+              </div>
+            </>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function AuditTrail({ events }: { events: AuditEvent[] }) {
   return (
     <details className="rounded-[14px] border border-border bg-surface">
@@ -1628,6 +2463,7 @@ export function RunReview({
                       run={run}
                       view={view}
                       labels={review.labels}
+                      subgroups={review.subgroups}
                       llm={review.llm}
                       busy={busy}
                       actionError={actionError}
@@ -1638,6 +2474,12 @@ export function RunReview({
               )}
             </CardContent>
           </Card>
+          <ProtectionPanel
+            review={review}
+            busy={busy}
+            actionError={actionError}
+            onAction={perform}
+          />
           <AuditTrail events={review.audit} />
         </>
       ) : null}

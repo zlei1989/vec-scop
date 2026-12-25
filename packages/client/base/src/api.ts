@@ -19,6 +19,8 @@ import type {
   SnapshotListResponse,
   SnapshotResponse,
   SnapshotSummary,
+  SplitPreviewRequest,
+  SplitPreviewResponse,
   ViewPreviewRequest,
   ViewPreviewResponse,
 } from '@workbench/contracts';
@@ -100,6 +102,18 @@ export async function apiApplyReviewAction(
 
 export async function apiGetRunAudit(id: string): Promise<AuditEventsResponse> {
   return httpJson<AuditEventsResponse>(`/api/runs/${encodeURIComponent(id)}/audit`);
+}
+
+/** 票 04：种子拆分预览（只读，无副作用；确认走 apiApplyReviewAction 的 apply-split）。 */
+export async function apiPreviewRunSplit(
+  id: string,
+  input: SplitPreviewRequest,
+): Promise<SplitPreviewResponse['preview']> {
+  const body = await httpJson<SplitPreviewResponse>(
+    `/api/runs/${encodeURIComponent(id)}/split-preview`,
+    { method: 'POST', body: JSON.stringify(input) },
+  );
+  return body.preview;
 }
 
 export async function apiGetEffectiveLabels(id: string): Promise<EffectiveLabelsResponse> {
