@@ -4,6 +4,8 @@ export * from './settings';
 export * from './runs';
 export * from './review';
 export * from './predictors';
+export * from './audit';
+export * from './exports';
 export {
   buildViewText,
   cacheKeyOf,

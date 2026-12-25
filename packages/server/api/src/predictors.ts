@@ -13,6 +13,7 @@ import {
   TestFeedbackSchema,
   TestRecordViewSchema,
   PredictRequestSchema,
+  TEST_VERDICT_LABELS,
   type CombinedEmbeddingsArtifact,
   type CorrectionEntry,
   type PredictionInputView,
@@ -68,6 +69,7 @@ import {
 } from '@workbench/core';
 import { ServiceError } from './errors';
 import { getEffectiveLabels, getPublishGate } from './review';
+import { appendSystemAudit } from './audit';
 
 /**
  * 票 05 服务端编排：
@@ -414,6 +416,32 @@ export function publishPredictor(runId: string): PredictorDetail {
       `写入预测版本失败：${error instanceof Error ? error.message : String(error)}`,
     );
   }
+  appendSystemAudit({
+    category: 'publish',
+    action: 'predictor-published',
+    snapshotId: detail.snapshotId,
+    runId: detail.runId,
+    predictorId: detail.id,
+    target: `预测版本 ${detail.id}`,
+    summary:
+      `已发布预测版本 ${detail.id}：${detail.labelCount} 个标签 / ${detail.trainingRowCount} 条确认训练样本；` +
+      `接受阈值 ${detail.thresholds.acceptThreshold}，最小间隔 ${detail.thresholds.minGap ?? '—'}` +
+      `${detail.thresholds.provisional ? '（暂定，需人工确认）' : ''}；${detail.protectedPairs.length} 个保护对。`,
+    detail: {
+      runId: detail.runId,
+      labelCount: detail.labelCount,
+      trainingRowCount: detail.trainingRowCount,
+      acceptThreshold: detail.thresholds.acceptThreshold,
+      minGap: detail.thresholds.minGap,
+      provisional: detail.thresholds.provisional,
+      protectedPairCount: detail.protectedPairs.length,
+      labels: detail.taxonomy.map((label) => ({
+        labelId: label.labelId,
+        labelName: label.labelName,
+        sampleCount: label.sampleCount,
+      })),
+    },
+  });
   return detail;
 }
 
@@ -638,6 +666,29 @@ export async function predictWithPredictor(
       `保存测试记录失败：${error instanceof Error ? error.message : String(error)}`,
     );
   }
+  const top = record.prediction.candidates[0] ?? null;
+  appendSystemAudit({
+    category: 'test',
+    action: 'test-recorded',
+    snapshotId: detail.snapshotId,
+    runId: detail.runId,
+    predictorId: detail.id,
+    testRecordId: record.id,
+    labelId: top?.labelId ?? null,
+    target: `测试记录 ${record.id}`,
+    summary:
+      `测试输入判定为「${PREDICTION_STATUS_LABELS[record.prediction.status]}」` +
+      `${top ? `，主标签「${top.labelName}」匹配分 ${top.score}` : ''}` +
+      `（预测版本 ${detail.id}）。`,
+    detail: {
+      status: record.prediction.status,
+      topLabelId: top?.labelId ?? null,
+      topLabelName: top?.labelName ?? null,
+      topScore: top?.score ?? null,
+      gap: record.prediction.gap,
+      candidateCount: record.prediction.candidates.length,
+    },
+  });
   return { ...record, judgement: null };
 }
 
@@ -799,6 +850,61 @@ export function recordTestFeedback(testRecordId: string, input: TestFeedback): R
         `保存纠错条目失败：${error instanceof Error ? error.message : String(error)}`,
       );
     }
+  }
+
+  const correctionTarget =
+    correction?.correctedLabelName ?? correction?.newLabelName ?? judgement.newLabelName;
+  appendSystemAudit({
+    category: 'feedback',
+    action: 'test-feedback-recorded',
+    snapshotId: record.snapshotId,
+    runId: record.runId,
+    predictorId: record.predictorId,
+    testRecordId,
+    correctionId: correction?.id ?? null,
+    labelId: correctedLabelId,
+    target: `测试记录 ${testRecordId}`,
+    summary:
+      `人工判定「${TEST_VERDICT_LABELS[feedback.verdict]}」` +
+      `${correctionTarget ? ` → 「${correctionTarget}」` : ''}` +
+      `（预测版本 ${record.predictorId}）。`,
+    note: judgement.note,
+    detail: {
+      verdict: feedback.verdict,
+      correctedLabelId,
+      correctedLabelName,
+      newLabelName: judgement.newLabelName,
+      correctionId: correction?.id ?? null,
+      predictedStatus: record.prediction.status,
+      predictedLabelId: record.prediction.candidates[0]?.labelId ?? null,
+      predictedLabelName: record.prediction.candidates[0]?.labelName ?? null,
+    },
+  });
+  if (correction) {
+    appendSystemAudit({
+      category: 'correction',
+      action: 'correction-created',
+      snapshotId: record.snapshotId,
+      runId: record.runId,
+      predictorId: record.predictorId,
+      testRecordId,
+      correctionId: correction.id,
+      labelId: correctedLabelId,
+      target: `纠错条目 ${correction.id}`,
+      summary:
+        `纠错已进入待复核池（pending）：预测主标签「${correction.predictedLabelName ?? '—'}」` +
+        ` → 人工纠正 ${correctionTarget ?? '（未指定）'}。不会自动加入训练或改变当前预测版本。`,
+      note: judgement.note,
+      detail: {
+        verdict: correction.verdict,
+        predictedLabelId: correction.predictedLabelId,
+        predictedLabelName: correction.predictedLabelName,
+        correctedLabelId: correction.correctedLabelId,
+        correctedLabelName: correction.correctedLabelName,
+        newLabelName: correction.newLabelName,
+        judgementId: judgement.id,
+      },
+    });
   }
   return { record: { ...record, judgement }, correction };
 }

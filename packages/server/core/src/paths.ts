@@ -60,6 +60,11 @@ export function getRunFile(id: string, dataDir = getDataDir()): string {
   return join(getRunDir(id, dataDir), 'run.json');
 }
 
+/** 票 06：跨对象的系统审计事件（设置、发布、测试、判定、纠错），每个事件一个不可变 JSON 文件。 */
+export function getAuditLogDir(dataDir = getDataDir()): string {
+  return join(dataDir, 'audit-log');
+}
+
 /** 票 05：不可变预测版本、测试记录、人工判定与独立纠错池（每项一个 JSON 文件）。 */
 export function getPredictorsDir(dataDir = getDataDir()): string {
   return join(dataDir, 'predictors');

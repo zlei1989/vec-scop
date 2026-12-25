@@ -1,156 +1,310 @@
-# 标注台 · JSONL 分类工作台
+# 标注台 · JSONL 分类打标与测试工作台
 
-本地运行、单用户的 JSONL 分类打标与测试工作台。当前进度为 **票 03：簇抽样、LLM 标签建议与人工标签复核**；拆分/保护对、预测与导出由后续票继续接入。
+本地运行、单用户的 JSONL 分类工作台：导入数据 → 用真实本地 Qwen3-Embedding-0.6B 做多视角加权聚类 → LLM 命名建议与人工复核（含种子拆分、不可合并保护对）→ 发布不可变预测版本 → 在「测试结果」页测试自由输入并留下人工判定 → 导出带审计的标注 JSONL。
+
+整条链路只在这台电脑上运行：浏览器只访问 Next.js 的同源 `/api/*`；Qwen 嵌入、UMAP、HDBSCAN、种子拆分与轻量分类器由只监听 `127.0.0.1` 的 Python 计算服务完成；数据快照、运行、复核、预测版本、测试历史和审计都保存在本机文件系统。
+
+> 真实浏览器端到端验收（2026-12-26，真实本地 Qwen）的证据、数值与截图索引见 [docs/e2e-acceptance.md](docs/e2e-acceptance.md)。
+
+## 页面与能力
+
+| 页面 | 路径 | 能做什么 |
+|---|---|---|
+| 数据与运行 | `/` | 上传 JSONL 文件或粘贴文本；看总行数/有效/无效行、重复业务 ID、字段发现、行预览；每次导入是不可变快照。 |
+| 聚类与标签 | `/runs`、`/runs/[id]` | 选择快照，配置文本视角与权重、UMAP/HDBSCAN 参数与种子；实时查看 4 阶段进度与失败重试；查看 2D 散点与簇；抽样、请求 LLM 建议、接受/编辑/拒绝/手工命名、行级覆写、噪声处理、种子拆分预览与应用、建立/更新/撤回保护对、审计；发布不可变预测版本；下载标注 JSONL。 |
+| 测试结果 | `/test` | 选择已发布预测版本，按该版本动态填写必需字段，预测自由输入；查看候选标签、匹配分、gap、阈值、证据、截断提示和受保护标签对警告；记录人工判定（正确 / 标签不对 / 可能属于新类别 / 无法判断）；筛选/回看测试历史。 |
+| 导出与审计 | `/export` | 选择已完成运行，查看导出摘要与前 20 行预览，下载标注 JSONL；看统一审计记录；看独立纠错池。 |
+| 设置 | `/settings` | 配置 LLM 的 Base URL、模型名与 API Key（本地无鉴权端点可留空）。 |
+
+主要导航就是「数据与运行 / 聚类与标签 / 测试结果 / 导出与审计 / 设置」。
+
+## 前置要求
+
+- **Node.js ≥ 22.19**（实测 v26.7）与 **pnpm 12.4.2**。
+- **本地 Python 环境与 Qwen 模型**：真实聚类和在线预测需要本机 `.venv` 与 `Qwen/Qwen3-Embedding-0.6B`。环境搭建、硬件下限、实测性能与已知 OOM 边界见 [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md)（原调研保留，未改写）。
+  - 默认读本仓库根的 `.venv/Scripts/python.exe`（Linux/macOS 为 `.venv/bin/python`）与 `models/Qwen3-Embedding-0.6B/`。
+  - **worktree** 中可复用主仓库的环境与模型（不要复制或重下模型）：设置 `LABELING_PYTHON` 与 `LABELING_MODEL_PATH` 指向主仓库的 `.venv` 和模型目录即可。
+  - 本机实测：Qwen3-Embedding-0.6B，1024 维，权重 SHA-256 `0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd`；CUDA BF16（RTX 2050 4 GiB）或明确选择 CPU float32（同一模型，较慢，绝不静默切换）。
+- **一个 OpenAI 兼容的聊天补全端点**（可选）：用于 LLM 命名建议。不配置时全部复核/命名流程仍可人工完成。验收用确定性本地端点的启动方式见下文。
+- 现代浏览器（Chrome/Edge）。
 
 ## 快速开始
 
-前置：Node.js ≥ 22.19（实测 v26.7）、pnpm 12.4.2；运行真实聚类还需要本地 Python 环境与本地 Qwen 模型（见 [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md)，依赖记录在 `requirements.txt` / `requirements.lock.txt`）。
-
 ```powershell
-pnpm install
-pnpm dev          # 同时启动 Next http://127.0.0.1:3084 与本地计算服务 http://127.0.0.1:8765（都只监听回环）
+cd <仓库或 worktree 根>
+pnpm install --frozen-lockfile
+
+# worktree 复用主仓库环境时（路径按本机实际情况）：
+$env:LABELING_PYTHON = 'D:\Github\数据打标\.venv\Scripts\python.exe'
+$env:LABELING_MODEL_PATH = 'D:\Github\数据打标\models\Qwen3-Embedding-0.6B'
+# 建议用独立数据目录隔离验收/试用数据（该目录默认被 .gitignore 忽略）：
+$env:LABELING_DATA_DIR = 'D:\Github\数据打标\.worktrees\t06\data\acceptance-20261226'
+
+pnpm dev
 ```
 
-- 安装若提示 `ERR_PNPM_IGNORED_BUILDS`，确认 `pnpm-workspace.yaml` 的 `allowBuilds` 已允许 `@tailwindcss/oxide`、`sharp` 等构建脚本；本仓库已配置。
-- 也可以 `pnpm build` 后分别运行 `pnpm start`（生产网页，端口 3084）与 `pnpm dev:ml`（计算服务）；端口同为 3084。
+`pnpm dev` 同时启动 Next 开发服务器 `http://127.0.0.1:3084` 与本机计算服务 `http://127.0.0.1:8765`（都只监听回环）。打开浏览器访问 `http://127.0.0.1:3084/`。
+
+生产模式（推荐验收/长期运行）：
+
+```powershell
+pnpm build
+# 终端 1：真实本地计算服务
+pnpm dev:ml
+# 终端 2：Next 生产服务器（端口 3084，同样继承 LABELING_DATA_DIR / LABELING_ML_URL）
+pnpm start
+```
+
 - 根脚本：`pnpm dev`（网页 + 计算服务）、`pnpm dev:web`、`pnpm dev:ml`、`pnpm ml:stop`、`pnpm build`、`pnpm start`、`pnpm typecheck`、`pnpm test`。
-- worktree 中复用主仓库环境（不要复制或重下模型）：启动计算服务前设置 `LABELING_PYTHON`（指向已有 `.venv` 的 python）与 `LABELING_MODEL_PATH`（指向本地 `Qwen3-Embedding-0.6B` 目录）。默认仍是本仓库根的 `.venv` 与 `models/`。
+- 停止计算服务：`pnpm ml:stop`（会核对 `data/ml-service.pid` 与 `/health` 的 pid；`LABELING_DATA_DIR` 要与启动时一致）。`pnpm dev` 前台 Ctrl+C 会同时结束两侧。
+- 默认端口 3084 / 8765；如被占用，先停掉占用进程或换端口（见「常见错误」）。
+- 若安装时提示 `ERR_PNPM_IGNORED_BUILDS`，确认 `pnpm-workspace.yaml` 的 `allowBuilds` 已允许 `@tailwindcss/oxide`、`sharp` 等必要的构建脚本（仓库已配置）。
 
-### 已实现
+### 环境变量
 
-- `/` 数据与运行：上传文件或粘贴 JSONL；显示总行数、有效记录、无效行、重复业务 ID 警告、字段发现（点路径、填充率、示例）和行预览；每次导入生成不可变快照，可在快照列表回看，刷新或重启后仍在。
-- `/settings` 设置：保存 LLM 的 Base URL、模型名、API Key；接口只返回是否已配置与掩码，密钥仅保存在服务端数据目录。
-- `/runs` 聚类运行：选择快照，定义命名文本视角（有序字段、非负权重），查看实际送入模型的文本/缺失数/截断数，配置 Qwen 设备（CUDA BF16 默认或明确选择 CPU FP32）、批量、最大字符数、UMAP 聚类降维、HDBSCAN 与独立的 2D 展示 UMAP 参数和随机种子；每次提交生成新运行。右侧列出运行历史与实时状态。
-- `/runs/[id]` 运行详情：SSE 实时显示 embed → reduce → cluster → visualize 阶段进度、耗时、缓存复用与失败原因；失败可原地重试（从失败阶段继续）。完成后显示 2D 散点（按簇着色、噪声灰）、簇列表（大小/平均成员强度/噪声占比）、点击簇或散点查看代表成员预览、运行配置与权重、本地制品路径。`调权重后新建运行` 链接跳到 `/runs?from=<id>` 预填配置，不覆盖旧运行。
-- `/runs/[id]` 的「抽样与标签复核」：每个非噪声簇懒生成 ≤10 条样本（随机 / 代表 / 差异，带种子与原因），可重新生成、移出/补入成员（历史留痕）；发送前可展开看将发给 LLM 的完整请求，接受/编辑后接受/拒绝建议；可用已有标签、手工创建标签；多个簇共享同一标签，同名不会重复；行级覆写（含显式未归类）优先于簇标签；全部噪声行单独列表处理；审计记录可读。LLM 未配置时仍可人工命名。
-- `/test`：仍为后续票保留的占位页面。
-- 中文界面与统一导航。
+| 变量 | 谁读 | 说明 |
+|---|---|---|
+| `LABELING_DATA_DIR` | Next 服务端、Python 计算服务（pid 文件）、`pnpm ml:stop` | 覆盖数据目录（默认仓库根 `data/`，已被 `.gitignore` 忽略）。建议验收用独立目录。 |
+| `LABELING_PYTHON` | `scripts/ml-service.mjs` | 本地 Python 解释器路径（默认 `.venv/Scripts/python.exe`）。 |
+| `LABELING_MODEL_PATH` | Python 计算服务 | 本地 `Qwen3-Embedding-0.6B` 模型目录（默认仓库根 `models/Qwen3-Embedding-0.6B`）。 |
+| `LABELING_ML_PORT` | Python 计算服务（默认 8765）、`ml-stop` | 计算服务端口。 |
+| `LABELING_ML_URL` | Next 服务端、真实 Qwen 烟雾测试 | Next 访问计算服务的 URL；默认按 `LABELING_ML_PORT` 拼 `http://127.0.0.1:<port>`。 |
+| `LABELING_REAL_ML_SMOKE` | Vitest 的 opt-in 真实 Qwen 烟雾 | 设为 `1` 才运行真实模型烟雾（默认跳过）。 |
 
-## 数据与存储
+### 数据目录布局
 
-- 默认数据目录：仓库根 `data/`（已被 `.gitignore` 忽略）。
-- 覆盖：设置环境变量 `LABELING_DATA_DIR`（绝对路径，或相对当前工作目录的路径）；自动化测试即通过它隔离临时目录。
-- 目录布局：
+数据根默认 `data/`（相对仓库根；工作目录变化时 Next 会向上找 `pnpm-workspace.yaml`）。`LABELING_DATA_DIR` 可覆盖为任意绝对路径。
 
 ```text
 data/
-  llm-settings.json              # 服务端 LLM 配置（含完整 API Key，勿提交或分享）
-  snapshots/
-    snap_<uuid>/snapshot.json    # 每次导入的完整不可变快照
+  llm-settings.json              # 服务端 LLM 设置；如填了 Key 会包含明文，请勿提交/分享
+  snapshots/<snapId>/snapshot.json
   runs/<runId>/run.json          # 不可变配置 + 阶段状态 + 制品引用（无大数组）
-  cache/<kind>/<cacheKey>.json   # 内容寻址制品：视角嵌入/合并向量/聚类 UMAP 坐标/HDBSCAN 标签/2D 坐标
-  reviews/<snapshotId>.json      # 票 03：数据集标签体系 + 行级覆写 + 审计 + 各运行的样本/建议/簇绑定
-  ml-service.pid                 # pnpm dev:ml 写入，供 pnpm ml:stop 使用
+  cache/<kind>/<cacheKey>.json   # 视角嵌入/合并向量/UMAP 坐标/HDBSCAN 指派/2D 坐标
+  reviews/<snapshotId>.json      # 标签体系、行级覆写、子组、保护对、复核审计与运行级样本/建议
+  predictors/<predId>.json       # 不可变预测版本（含冻结训练向量；HTTP 详情不下发向量）
+  test-records/<trId>.json       # 每次预测的不可变记录
+  test-judgements/<trId>.json    # 每条测试记录至多一条人工判定
+  corrections/<corId>.json       # 独立待复核纠错池
+  audit-log/<audId>.json         # 系统审计（设置变更/发布/测试/判定/纠错）；一个事件一个文件
+  ml-service.pid                 # 计算服务退出时清理
 ```
 
-- 写入使用同目录临时文件 + rename 的原子写；快照已存在时拒绝覆盖。
-- 快照形状由共享契约 `@workbench/contracts` 的 `SnapshotSchema` 定义（`schemaVersion: 1`）：`id`、`createdAt`、`sourceKind`、`filename`、`businessIdField`、`stats`、`validation.invalidLines`、`validation.duplicateBusinessIds`、`fields[]`、`records[]`；每条记录含从 1 开始的 `lineNumber`、原始 `rawJson`、解析后的 `data` 与可为 `null` 的 `businessId`。
-- 行身份为「快照 ID + `lineNumber`」。无效行保存在 `validation.invalidLines`，不进入 `records`，因此不会进入后续嵌入。重复业务 ID 只警告，所有记录保留。
-- 业务 ID 字段名支持点路径（如 `meta.order_id`），只接受非空字符串或有限数字，统一存为字符串。
+- 写入使用同目录临时文件 + rename 的原子写；已发布版本、测试记录、判定、纠错、审计事件都不可覆盖。没有外部数据库。
+- 单用户、单 Next 进程假设；同一数据目录的多进程并发写没有加锁。
+- 快照不可变；重新上传产生新快照。行身份 = 快照 ID + 来源行号（从 1 开始）。
 
-## JSONL 校验口径
+## 完整使用流程
 
-- 行按原始文件从 1 开始计数（兼容 CRLF/LF/CR，去掉 UTF-8 BOM；文件末尾换行不额外算一行）。
-- 每行必须能 `JSON.parse` 且顶层为 JSON 对象，才进入快照的 `records`（因此才进入后续嵌入）。
-- 无效行分 `empty`（空行/仅空白）、`invalid_json`、`not_object` 三类；总行数 = 有效记录 + 无效行。
-- 重复业务 ID 只警告（`validation.duplicateBusinessIds` 记录业务 ID 与行号列表），不覆盖、不去重。
-- 字段发现：有效记录中的叶子字段（普通对象递归展开为点路径，数组与标量作为叶子）；`fillRate = 非空填充数 / 有效记录数`，空字符串、仅空白、null、空数组不计入填充；`example` 取第一条填充值，折叠空白并截断到 80 字符；字段顺序为首次出现顺序。
-- `discoverFields()`、`getFieldText()`、`readFieldPath()`、`formatFieldValue()` 由 `@workbench/api` 公开（底层实现在 `@workbench/core`）。缺失字段返回 `undefined`，不生成字符串 `"undefined"`。
-- 点路径按「整段优先」匹配：对象键名内含点时也能取到；数组下标就是普通数字属性（`rows.0.name`）。键名含点且还有更深嵌套的极端歧义不受支持。
+### 1. 导入与校验（`/`）
 
-## LLM 设置与密钥
+上传文件或粘贴 JSONL，可选填「业务 ID 字段」（支持点路径，如 `id` 或 `meta.order_id`，只接受非空字符串/有限数字）。每次导入生成新的不可变快照，不覆盖旧数据。
 
-- `GET /api/settings/llm` 返回 `{ settings: { baseUrl, model, configured, apiKeyConfigured, apiKeyMask, updatedAt } }`，**永不含完整 Key**。
-- `PUT /api/settings/llm` 接受 `{ baseUrl, model, apiKey?, clearApiKey? }`：`apiKey` 省略或空白表示沿用旧 Key；`clearApiKey: true` 清空；两者同时出现会被契约拒绝。`configured` 表示 Base URL 与模型名均已填写；本地无鉴权端点允许 Key 为空。
-- 掩码规则：空 Key → `null`；≤ 8 字符 → `••••••••`；更长 → `••••••••` + 末 4 位。
-- 服务端后续票调用 LLM 时使用 `getLlmConnection()`（`@workbench/api`），返回 `{ baseUrl, model, apiKey }` 或 `null`；该入口含密钥，仅供服务端使用，不要序列化到响应、日志或导出。
-- 密钥写入 `data/llm-settings.json`（写入时请求 mode `0o600`；Windows 上主要依赖用户目录 ACL），随数据目录持久化。浏览器只在本次请求里发送输入框中的 Key，不写入 localStorage/sessionStorage。
+校验口径：逐行按原始文件从 1 开始计数（兼容 CRLF/LF/CR、去 UTF-8 BOM、末尾换行不额外算一行）；每行必须能 `JSON.parse` 且顶层是 JSON 对象才进入 `records`。无效行分 `empty` / `invalid_json` / `not_object`，进入校验报告但不进入后续嵌入；重复业务 ID 只警告、不去重、不覆盖。字段发现把普通对象递归展开为点路径（数组与标量作为叶子），并给出填充率与示例。有效记录在浏览器里可以看「校验报告 / 字段发现 / 行预览」三个视图。
 
-## 标签抽样、LLM 命名与人工复核（票 03）
+### 2. 配置文本视角、权重与聚类参数（`/runs`）
 
-完整数据形状、API 与 04/05 交接见 [docs/labeling-review.md](docs/labeling-review.md)。要点：
+- 文本视角是用户命名的文本构造规则：按字段顺序取非空值、trim、用换行连接（不额外加字段名），超长按 `maxCharsPerView` 截断。同一 Qwen3-Embedding-0.6B 分别编码每个视角并 L2 归一化。
+- 视角权重是非负标量，0 表示不参与；合并公式 `C = l2norm(concat_i(weight_i · l2norm(embed_i)))`。至少一个权重大于 0。**权重是文本视角权重，不是单个维度权重，也不是 HDBSCAN 类别权重**。
+- 默认两个视角：`内容视角`（`content`，权重 1）与 `文档形态视角`（默认 `title`，权重 0.5；可按需要改成 `docType` 等字段并调权重）。页面会显示每个视角实际送入模型的文本预览、缺失字节数与截断计数。若所选字段全缺失或真实文档没有可用的文档形态线索，界面会提示「没有文档形态信号时无法靠权重保证分开」，不会凭空制造权重维度。**改权重/参数会新建运行，不回溯旧运行或已发布版本**。
+- 可调：模型设备（CUDA BF16 默认 / 明确选择 CPU float32）、批量、每视角最大字符数；独立的高维聚类 UMAP（默认 10 维）与 HDBSCAN 参数（`min_cluster_size`、`min_samples`、`eom/leaf`、epsilon、allow_single_cluster）；种子；另一次 2D UMAP 只用于散点展示（坐标不进入 HDBSCAN）。
 
-- **Lazy 抽样**：首次 `GET /api/runs/[id]/review` 为每个非噪声簇生成 ≤10 条样本（不足全取），种子取运行种子；代表（高成员强度/靠聚类中心）、差异（低强度/远离中心）与随机混合去重，带 `reasons` / `seed` / `history`。重新生成可给新种子；`replace-sample` 可移出并补入同簇未抽样成员（`manual`）；样本变更会让当前建议草稿失效。噪声不参与默认抽样，单独列出。
-- **服务端 LLM**：复用 `/settings` 的 Base URL + 模型 + Key，向兼容聊天补全端点发 `POST <baseUrl>/chat/completions`（Key 为空则不带 Authorization）。`GET review` 的 `pendingRequest` 与实际请求同源同形；只发送当前簇样本的 `sampleNo`+`text` 和输出规范，不发送行号/簇号/未选行/整份数据。严格校验 JSON：标签名、定义、包含条件、排除条件、置信程度、是否可能混合、依据的样本编号；失败（HTTP/网络/非法 JSON/结构/越界样本）都记录为失败尝试，可重试，不生成假标签。未配置 LLM 时提示人工命名。
-- **草稿与确认**：建议请求成功只是 `draft`；只有 `accept-suggestion`（可带 `edits`）、`bind-label`、`create-label` 会把簇绑定到 `labelId`。同名（trim/空白/大小写规范化）标签复用同一实体，多个簇可共享；被拒绝/被替换的草稿保留在 `attempts` 里供追溯。每条记录最多一个标签。
-- **最终标签**：`getEffectiveLabels(runId)` / `GET /api/runs/[id]/effective-labels` 返回逐行结果：**行级覆写 > 已接受簇标签 > 未标注**；`labelId=null` 的覆写是「显式未归类」；噪声永不自动获得标签。覆写/标签体系/审计按快照持久化，新运行按行号保留覆写与标签体系，但不自动沿用旧簇绑定。
-- **审计**：`GET /api/runs/[id]/audit`（与 `review.audit`）返回本快照倒序事件：样本生成/重生成/替换、建议请求/成功/失败/拒绝、标签创建/更新、簇标签接受、行覆写设置/清除——含时间、簇、行、标签、备注与摘要。
-- **页面**：`/runs/[id]` 完成后出现复核工作区（概览 / 各簇 / 噪声）：簇样本卡、样本调整、发送预览、当前草稿（置信度/可能混合/依据样本）、接受/编辑后接受/拒绝、已有标签下拉、手工命名、标签体系、噪声逐条归入/未归类/恢复、审计面板。尚未实现拆分、保护对、预测器、`/test` 预测与导出（04–06）。
+### 3. 运行阶段与失败重试
 
-## 本地 Qwen 聚类运行（票 02）
+创建运行后依次执行 `embed → reduce → cluster → visualize` 四个阶段，页面通过同源 SSE 实时显示进度、耗时、缓存命中与失败原因。阶段状态 `pending | running | completed | failed | cancelled`。缓存键由输入文本哈希、视角构造/模型指纹、算法参数与库版本决定，内容寻址存放在 `data/cache/`；失败从失败阶段重试（保留已完成阶段）；同一 run 不会并发重复启动。模型加载用本地文件，无远端嵌入或随机假向量。
 
-完整协议与数据形状见 [docs/ml-service.md](docs/ml-service.md)。要点：
+运行完成后可查看 2D 散点（按簇着色、噪声灰）、簇列表（大小/平均成员强度/噪声占比）、代表成员、配置详情与本地制品引用。簇只是候选分组，HDBSCAN 噪声（-1）不是标签也不是失败。
 
-- **分层边界**：浏览器只访问 Next `/api/*`。Next 服务端负责校验、编排、缓存、持久化与 SSE；Python（`services/ml/app.py`，FastAPI）只做数值计算并只监听 `127.0.0.1`。模型加载用 `local_files_only=True`，无远程嵌入/下载/随机假向量；GPU 不可用只报错，CPU 必须用户明确选择（同一模型、float32）。
-- **计算服务协议**：`GET /health`（模型/权重指纹/CUDA/依赖诊断，不加载模型）、`POST /model/load`、`POST /embed`（`encode_document`，逐条 L2 归一化，返回 token 计数/截断标记）、`POST /umap`（返回坐标与 effective 参数；谱初始化失败可回退 random 并记录）、`POST /hdbscan`（标签 -1=噪声，`probabilities_`=成员强度）。
-- **文本视角**：`fields-newline-join-v1` = 按所选字段顺序读取非空值、trim、`\n` 连接，不添加字段名；整体超过 `maxCharsPerView` 截断并标记。权重非负、0 表示不参与，至少一个 > 0；活跃视角必须至少有一条可用文本，否则创建被拒绝并说明“没有文档形态信号时无法靠权重保证分开”。
-- **组合向量公式**：`C = l2norm( concat_i( weight_i * l2norm(embed_i) ) )`，只包含权重大于 0 的视角、按配置顺序拼接；全零权重被拒绝。`@workbench/api` 导出 `buildViewText`、`combineWeightedVectors` 等函数供后续票复用。
-- **两个独立的 UMAP**：聚类 UMAP 默认 10 维并可配置，其坐标进入 HDBSCAN；另一次 2D UMAP 只用于散点展示。改展示参数只重算展示阶段，不影响簇指派；改 HDBSCAN 参数只重算聚类；改权重只重算合并及下游、视角嵌入仍复用缓存。
-- **阶段与缓存**：`embed → reduce → cluster → visualize`，状态 `pending|running|completed|failed|cancelled`；缓存键由输入文本哈希、视角构造/模型指纹、算法参数与库版本决定，制品在 `data/cache/` 跨运行复用。失败保存 `failedStage`/可读 `error`，`POST /api/runs/[id]/retry` 保留 completed 阶段并从失败阶段继续；同一 run 不会被并发重复启动（409）。服务重启后读到未完成且队列中不存在的 run 会标为 failed 并说明可重试。
-- **本地制品**：`data/cache/view-embeddings/<key>.json`（每个视角 N×D 归一化向量 + 每行 missing/charTruncated/tokenTruncated/tokenCounts）、`combined-embeddings`（N×ΣD 合并向量、sourceKeys/weights/formula）、`cluster-coordinates`（N×n_components）、`hdbscan-assignments`（labels/probabilities/clusterCount/noiseCount/params/版本）、`visualization-coordinates`（N×2）。数组行与 `RunRecord.snapshot` 的 `lineNumbers` 对应；所有引用/哈希/参数在 `run.json` 里，后续票 04/05 可直接读取。
-- **浏览器契约**：`GET/POST /api/runs`、`POST /api/runs/preview`、`GET /api/runs/[id]`、`POST /api/runs/[id]/retry`、`GET /api/runs/[id]/stream`（SSE `event: run`）、`GET /api/ml/health`。`RunDetail` 只包含摘要、2D 点/标签/成员强度/预览；嵌入向量等大数组永不下发给浏览器列表/详情接口。
-- **界面入口**：`/runs`（配置 + 预览 + 历史）、`/runs/[id]`（阶段、散点、簇与噪声、代表成员、配置详情、失败重试、`调权重后新建运行`）。`/runs?from=<id>` 仅预填表单，提交创建新运行。
+### 4. 抽样、LLM 命名与人工复核（`/runs/[id]`）
 
-## 工程结构与依赖方向
+- **抽样**：每个非噪声簇懒生成最多 10 条样本（不足取全部），混合随机 / 代表（高成员强度、靠簇中心）/ 差异（低强度、远离中心）并带种子与原因；可重新生成（新种子）或移出/补入同簇成员。样本调整会让尚未接受的建议草稿失效。
+- **LLM 建议**：可展开查看将要发送的完整请求（system 输出规范 + 最多 10 条 `sampleNo`/`text` 的 user 数据）；实际请求与预览同一份构造，只发所选样本，不发行号/簇号/未选行/整份数据。返回必须是严格结构化的 JSON（标签名、定义、包含/排除条件、置信程度、可能混合、依据样本编号），失败会记录为可读失败尝试并可重试，不会生成假标签。**成功只是 `draft`，只有人工接受/编辑后接受/拒绝/手工命名才产生确认标签**。
+- **标签**：同一数据集按规范化名称唯一，可把多个簇指向同一个标签；一行最多一个最终标签。接受建议、编辑定义、手工创建、把簇绑定到已有标签、行级覆写与清除覆写都会写入审计。
+- **最终标签优先级**：`行级覆写 > 复核子组 > 已接受簇标签 > 未标注`。`labelId=null` 的行级覆写是「显式未归类」。噪声永不自动获得簇标签；被人工覆写或被人工子组确认的噪声行属于人工确认。
+- **噪声**：噪声列表单独处理，可归入已有标签或标为未归类。
+- **成员行级覆写**（验收中补齐）：簇成员列表下方的「行级覆写：把本簇个别成员改标或显式未归类」可把混入某个簇的无关/边界行设为显式未归类（`labelId=null`，不进入训练）、改到已有标签，或清除覆写；仍走既有 `override-row` / `clear-row-override` 动作并写审计。这解决了「非噪声簇混入无关行时界面无法处理」的缺口。
+- **种子拆分**：在簇下方选择两侧种子（每侧 1–10 行）和各自标签（已有标签或新标签草稿）；先预览（无副作用），确认 `apply-split` 后生成稳定 `grp_…` 子组，保存原簇归属（不伪造新 HDBSCAN 簇）。算法 `nearest-seed-centroid-cosine-v1` 使用该运行的加权合并向量，不使用 UMAP 坐标也不再调用嵌入模型。只支持两侧；再次拆分同一簇会替换本运行里重叠的子组。新运行按行身份继承子组，但不会自动沿用旧簇标签。
+- **不可合并保护对**：选两个不同的已确认标签，两侧各至少 1 个已确认锚点（1–20 个行号，默认给最多 3 条候选）。保护对是数据集级、按行身份保留。硬冲突检查：`cluster-mixed`（未拆簇含两侧锚点）、`subgroup-mixed`、`anchor-mismatch`（锚点当前最终标签不再是声明标签）、`row-contradiction`（行覆写与所属组标签分属保护对两侧）。有任一冲突时阻断发布并列出具体行与解决入口（拆分、改标签、撤回保护）；没有冲突时界面显示「保护约束已生效」。可「更换锚点」或撤回保护对，均写审计。
+- **审计**：运行页的审计面板显示本快照的复核事件（含样本、建议、标签接受/修改、行覆写、拆分、保护对与继承子组）；统一审计在 `/export`（见下）。
 
-```text
-apps/web/                    Next.js 16 App Router 页面壳 + API 路由 + 组件
-services/ml/                 FastAPI 本地计算服务（只监听 127.0.0.1）与启动入口
-scripts/                     dev（同时启动网页/计算服务）、ml-service、ml-stop
-packages/server/
-  contracts/                 Zod 契约与共享类型（唯一真相源）
-  core/                      本地 FS 原子读写、JSONL 解析、字段发现、快照、设置、运行缓存与制品、ML HTTP 客户端、纯计算辅助
-  api/                       服务层公开函数与错误类型（运行编排、队列、缓存键、视角预览）
-packages/client/
-  base/                      fetch / SWR hooks（浏览器用）
-  ui/                        shadcn 风格 Tailwind CSS v4 组件
+### 5. 发布不可变预测版本
+
+在 `/runs/[id]` 的复核区底部点击「发布预测版本」（`POST /api/predictors { runId }`）。发布依次检查：
+
+1. 04 共享门禁：没有任何已确认标签 → `no-confirmed-labels`；任一保护冲突 → `protected-pair-conflict`（逐条 blocker）。
+2. 05 锚点分类检查：用刚冻结的余弦最近邻分类器对每个保护对锚点做「排除锚点自身」的留一预测，若状态不是 `classified` 或 top1 不是锚点声明标签 → `anchor-mispredicted`，同样阻断并说明处理入口。
+
+成功时冻结：有确认样本的标签体系（定义/包含/排除）、确认训练样本与它们的加权组合向量、视角与权重、文本构造规则、模型标识/权重指纹/维度/设备、`cosine-nearest-neighbor-v1` 分类器参数、阈值、保护对与锚点检查、证据索引、数据快照与运行版本。之后复核状态怎么改都不影响旧版本；每次发布产生新的 `pred_…`。
+
+**阈值**（发布时用未参与拟合的人工确认验证样本校准）：至少 2 个标签且每标签 ≥2 条确认样本才可校准，用留一验证；接受阈值取 Youden J 最大处（同标签匹配分 vs 跨标签匹配分），最小间隔 = 正确 top1 样本的 `top1−top2` 最小值 × 0.5 余量。样本不足则版本 `provisional=true`，用默认 `acceptThreshold=0.55` / 多标签 `minGap=0.03` 并每次提示「需人工确认」。匹配分是余弦相似度，**不是概率**；全局阈值只有一个接受阈值与一个最小间隔。
+
+### 6. 测试结果与人工判定（`/test`）
+
+- **版本选择**：`/test` 默认最新已发布版本，可从 `predictor` 下拉切换，也可 `?predictor=pred_…` 直达旧版本；旧测试记录保留原版本。页面显示冻结版本的标签样本量、阈值与来源、留一验证统计、模型/权重指纹、视角权重、保护对，并可展开标签定义与证据索引。
+- **动态必需字段**：要求该版本所有 `weight>0` 视角用到的字段（如 `content` 与 `docType`）；第一个字段是大正文输入框，其余是单行输入。空值/缺字段在浏览器与服务端都会校验为 400，不会用空串、零向量或其他模型补位。输入按与训练完全相同的文本构造、截断、同一模型与加权公式处理；发生字符/token 截断会提示。
+- **三种状态**：`classified`（已分类）、`ambiguous`（多个标签接近，待确认）、`unknown`（可能不属于现有类别）。规则：top1 分数 < `acceptThreshold` → `unknown`；否则若 top1−top2 < `minGap` → `ambiguous`；否则 `classified`。只有一个标签时不需要第二名间隔。
+- **结果展示**：最多 3 个候选与匹配分、gap、阈值、最多 3 条最相近的冻结已确认参考样本（行号、标签、相似度、预览）。若前两名恰好是冻结保护对的两侧且 gap < minGap，会突出「易混标签对」警告（不替代状态判定）。
+- **人工判定**：结果卡片提供「正确 / 标签不对 / 可能属于新类别 / 无法判断」。「标签不对」需指定已有标签或填写新标签名（可同时给备注）；每条测试记录至多一次判定，不可改写；`wrong-label` 与 `new-category` 另写入独立 `corrections/` 待复核纠错池（`status: pending`）。判定**不会**重训、改预测版本、改聚类或自动加入训练；要让纠错进入训练必须在复核里重新确认并发布新版本。
+- **历史**：默认时间倒序；筛选 `全部 / 人工判错 / 不确定结果 / 待判定`；每条显示输入、版本、状态、分数、gap、证据数、判定与备注；刷新或重启后仍在。`GET /api/test-records?filter=all|incorrect|uncertain|unjudged&predictorId=pred_…`。
+- 预测是单条同步 HTTP（每次 `/embed` 一次）；没有批量预测或自动准确率面板。每次预测会立刻保存不可变测试记录；重新预测同版本同输入结果一致。
+
+### 7. 导出与审计（`/runs/[id]` 底部 + `/export`）
+
+运行详情页底部「导出标注 JSONL」有摘要（来源记录数；人工确认/仅建议/未标注/噪声计数；标签计数；SHA-256）与下载按钮；复核动作成功后摘要会自动刷新，也可手动「刷新摘要」。完整页面 `/export?run=<runId>` 还显示前 20 行预览、统一审计与纠错池。
+
+**JSONL 格式**：每行一条来源快照的有效记录，按来源行号升序；原顶层字段原样保留，并附加独立顶层命名空间 **`__labeling`**：
+
+```json
+{
+  "id": "prod-01",
+  "title": "扫码收款产品手册",
+  "docType": "产品资料",
+  "content": "……",
+  "meta": { "synthetic": true, "language": "zh-CN" },
+  "__labeling": {
+    "schemaVersion": 1,
+    "kind": "labeling-annotations",
+    "snapshotId": "snap_…",
+    "snapshotFilename": "acceptance.jsonl",
+    "snapshotContentDigest": "…",
+    "runId": "run_…",
+    "runCreatedAt": "…",
+    "runUpdatedAt": "…",
+    "runRevision": 28,
+    "runStatus": "completed",
+    "sourceLineNumber": 1,
+    "businessId": "prod-01",
+    "inRun": true,
+    "clusterId": 0,
+    "subgroupId": null,
+    "labelId": "label_…",
+    "labelName": "支付产品资料",
+    "labelSource": "cluster",
+    "labelStatus": "confirmed",
+    "overridden": false,
+    "explicitlyUnclassified": false,
+    "noise": false,
+    "suggestion": null,
+    "model": { "id": "Qwen/Qwen3-Embedding-0.6B", "weightsSha256": "…", "dimension": 1024, "device": "cuda", "dtype": "bfloat16" }
+  }
+}
 ```
 
-依赖单向：`apps/web → packages/client/* → @workbench/contracts`；`apps/web` 的服务端路由与测试 → `@workbench/api → @workbench/core → @workbench/contracts`。客户端组件不依赖 core/api，避免 `node:fs` 进入浏览器包。
+- `labelStatus`：`confirmed`（人工确认，有最终标签）/ `suggestion-only`（仅有一份未接受的 LLM 草稿，`labelId=null`，`suggestion` 给出草稿名/置信度/可能混合）/ `unlabeled`（未标注，`labelId=null`；包括显式未归类）/ `noise`（HDBSCAN 噪声且没有人工标签）。**未标注与噪声不会丢行，也不会填默认标签**。
+- `labelSource`：`override | subgroup | cluster | none`；`overridden` / `explicitlyUnclassified` 保留行级覆写语义。`clusterId=-1` 表示噪声簇；未参与运行（未来分批）为 `null` 且 `inRun=false`。
+- 导出的测试记录与纠错池**不混入**正式标注导出（它们各有独立文件与页面/API）。
+- 无效行不是有效记录，不进入 JSONL（仍在校验报告里）；来源行号映射由 `sourceLineNumber` 给出。
+- 若来源记录本身已有顶层 `__labeling` 字段，导出返回 **409** 并列出冲突行号，不会覆盖原字段、也不会偷偷改用别的命名空间；请重命名来源字段后重新导入。
+- 导出是只读的：不改写快照、运行或复核状态。给定同样的状态，JSONL 逐字节稳定；SHA-256 以实际下载的字节为准（`exportedAt` 只在 summary 里，不在每行里）。
+- HTTP：`GET /api/runs/[id]/export` → `200 application/x-ndjson` 附件 `labels-<runId>.jsonl`；`?summary=1` → `{ summary, preview }`；未完成/失败运行 409，运行不存在 404。
 
-### 关键公共入口（供 02–06 票复用）
+**统一审计**：`/export` 的审计记录把两类事件合并成时间倒序的统一视图：
 
-| 模块 | 位置 | 说明 |
-|---|---|---|
-| 契约 | `packages/server/contracts/src/{index,runs,ml,review}.ts` | 既有快照/设置契约；`RunConfigSchema`、`RunRecordSchema`、`RunDetailSchema`、`RunArtifactsSchema`、五类缓存制品 Schema、`CreateRunRequestSchema`、`ViewPreviewRequestSchema`；`ReviewStateSchema`、`RunReviewViewSchema`、`ReviewActionSchema`、`LlmSuggestionSchema`、`EffectiveLabelAssignmentSchema` 等 |
-| 服务层 | `packages/server/api/src/{index,snapshots,settings,errors,runs,review}.ts` | 既有导入/设置服务；`createRun`、`listRuns`、`getRunDetail`、`retryRun`、`previewRunViews`、`waitForRunToFinish`、`getMlHealthView`；新增 `getRunReview`、`applyReviewAction`、`getRunAudit`、`getEffectiveLabels`；`ServiceError`（`UNAVAILABLE`→503）；纯计算辅助重导出 |
-| 核心层 | `packages/server/core/src/{index,paths,fs-safe,jsonl,fields,snapshots,settings,runs,reviews,run-utils,ml-client}.ts` | 既有能力；`writeRun/readRun/listRunRecords`、`read/writeCacheArtifact`、`buildViewText`、`combineWeightedVectors`、`viewEmbeddingCacheKey` 等缓存键、`mlHealth/mlLoadModel/mlEmbed/mlUmap/mlHdbscan`；`readReviewState/writeReviewState/createEmptyReviewState` |
-| 浏览器层 | `packages/client/base/src/{api,hooks,http}.ts` | 既有导入/设置；`apiListRuns`、`apiGetRun`、`apiCreateRun`、`apiRetryRun`、`apiPreviewRunViews`、`apiGetMlHealth`；新增 `apiGetRunReview`、`apiApplyReviewAction`、`apiGetRunAudit`、`apiGetEffectiveLabels`；`useRuns`、`useRun`、`useRunStream`、`useMlHealth`、`useRunReview` |
-| UI | `packages/client/ui/src` | `Button` / `Card` / `Input` / `Textarea` / `Label` / `Badge` / `Alert` / `EmptyState` 与主题 token |
+- 复核状态审计（`reviews/<snapshotId>.json` 的 `audit`）：样本生成/调整、建议请求/成功/失败/拒绝、标签创建/更新、接受簇标签、行级覆写设置/清除、`split-applied`、保护对创建/更新/移除、子组继承。
+- 系统审计（`audit-log/<audId>.json`，每事件一文件，不可变）：`settings-updated`（只记 Base URL/模型/是否更换 Key，**不记 Key 明文**）、`predictor-published`、`test-recorded`、`test-feedback-recorded`、`correction-created`。
 
-- 数据目录：`LABELING_DATA_DIR`（默认仓库根 `data/`）；快照 `data/snapshots/<id>/snapshot.json`；LLM 配置 `data/llm-settings.json`；运行 `data/runs/<id>/run.json`；内容寻址制品 `data/cache/<kind>/<key>.json`；复核状态 `data/reviews/<snapshotId>.json`。
-- HTTP API：既有 `GET/POST /api/snapshots`、`GET /api/snapshots/[id]`、`GET/PUT /api/settings/llm`；运行见 [docs/ml-service.md](docs/ml-service.md)，复核新增 `GET/POST /api/runs/[id]/review`、`GET /api/runs/[id]/audit`、`GET /api/runs/[id]/effective-labels`（见 [docs/labeling-review.md](docs/labeling-review.md)）。错误响应为 `{ error: string, context?: object | null }`。
-- 计算服务环境变量：`LABELING_ML_PORT`（默认 8765）、`LABELING_ML_URL`（Next 访问计算服务的 URL，默认按端口拼回环）、`LABELING_PYTHON`、`LABELING_MODEL_PATH`。真实运行见 [docs/ml-service.md](docs/ml-service.md)。
+每条含时间、动作、对象（运行/簇/行/标签/预测版本/测试记录/纠错 ID 等）、摘要与可选的备注/原因；`GET /api/audit?category=review|settings|publish|test|feedback|correction&snapshotId=…&runId=…&limit=…`（默认 500，最大 2000）返回统一事件。只读的 `GET /api/runs/[id]/audit` 仍返回本快照的复核事件；`GET /api/corrections` 返回独立纠错池（待复核、倒序）。
 
-## 测试
+## LLM 设置与服务端调用
+
+`/settings` 或 `GET/PUT /api/settings/llm` 配置：
+
+- **Base URL**：兼容聊天补全的地址（通常以 `/v1` 结尾）。服务端拼成 `POST <baseUrl>/chat/completions`（若 Base URL 已以 `/chat/completions` 结尾则原样使用），请求 `{ model, messages, temperature: 0.2, stream: false }`，60 秒超时。
+- **模型名**：请求体里的 `model`；不指定供应方，任何兼容端点都可。
+- **API Key**：只保存在服务端数据目录的 `llm-settings.json`（建议权限 600）。接口只返回「是否配置」与掩码（空/≤8 字符为 `••••••••`，更长为 `••••••••` + 末 4 位），**永不下发完整 Key**；Key 不会进入复核视图、LLM 尝试记录（只记 Base URL/模型）、审计、导出、测试历史或日志。`apiKey` 省略/空白沿用旧 Key；`clearApiKey: true` 清空；本地无鉴权端点 Key 可留空。
+- 未配置或调用失败时仍可人工命名/编辑；`request-suggestion` 失败会有可读错误并保留失败尝试；LLM 返回必须是严格 JSON，多字段/越界 `basedOnSamples` 都判失败。
+
+### 验收用确定性本地兼容端点（mock LLM）
+
+仓库带一个**仅用于验收/演示**的 OpenAI 兼容 mock：`scripts/acceptance-llm-mock.mjs`。它只监听 `127.0.0.1:8790`，不联网、不保存样本；根据请求中样本文本的关键词（开发排期/接口联调/里程碑/测试验收/上线实施 vs 费率/开通/使用步骤/适用场景/产品资料/使用指引…）返回合法的结构化建议；两类都出现时 `possibleMixed=true`。产品代码不知道它的存在，任何标签名都不是写死在业务代码里。
 
 ```powershell
-pnpm test        # Vitest：既有导入/设置测试 + 视角数学/预览校验、假计算服务完整链路、权重/缓存、失败重试、噪声、SSE、重启对账 + 票 03 抽样/标签合并/覆写/最终标签/假 LLM HTTP 成功失败重试
+node scripts/acceptance-llm-mock.mjs --port 8790
+# 然后在 /settings 页面填：
+#   Base URL: http://127.0.0.1:8790/v1
+#   模型名:   acceptance-mock-llm
+#   API Key:  留空
+```
+
+验收的实际使用步骤、数值与截图见 [docs/e2e-acceptance.md](docs/e2e-acceptance.md)。不要把 mock 当成生产 LLM；用真实兼容服务时在 `/settings` 改成对应 Base URL/模型/Key 即可。
+
+## 自动化测试
+
+```powershell
+pnpm test        # Vitest：全部假计算/假 LLM 的行为测试（默认跳过真实 Qwen 烟雾）
 pnpm typecheck   # 全 workspace tsc --noEmit
 pnpm build       # Next 生产构建
 ```
 
-测试通过 HTTP 路由 handler 与公开服务函数验证行为；`apps/web/tests/helpers.ts` 的 `isolateDataDir()` 用 `LABELING_DATA_DIR` 指向临时目录，不触碰仓库内数据。常规自动化使用 `apps/web/tests/fake-ml-server.ts` 的确定性假计算服务（只实现 HTTP 协议，不做真实推理）；真实本地 Qwen 烟雾测试默认跳过：
+覆盖（默认测试，使用 `apps/web/tests/fake-ml-server.ts` 的确定性假计算服务与 `fake-llm-server.ts` 的本地 HTTP 兼容假端点）：
+
+- 导入/快照校验、字段发现、设置密钥掩码；视角数学/预览/权重缓存；4 阶段运行、失败重试、SSE、重启对账。
+- 抽样（≤10、随机/代表/差异、种子）、LLM 成功/失败/严格校验、草稿→接受/编辑/拒绝、同名合并、行级覆写与最终标签、噪声。
+- 种子拆分预览/确认/再拆、保护对与硬冲突检查、发布门禁、锚点分类检查、重跑继承与重新阻断。
+- 发布冻结、阈值留一校准、三状态与 gap/证据/易混对提示、模型不一致/缺字段、四种人工判定、纠错池、历史筛选、旧版本隔离。
+- **票 06**：`apps/web/tests/export-audit.test.ts` 覆盖 JSONL 导出（原字段/命名空间/行号映射、confirmed/suggestion-only/unlabeled/noise 四状态、显式未归类优先于草稿、空标签为 null、原快照不变、SHA-256 与统计/预览一致、`__labeling` 字段冲突 409、未完成 409/不存在 404），以及统一审计（设置变更脱敏、发布/测试/判定/纠错事件、与既有复核审计合并、过滤、limit、排序、持久化、无 API key）。
+
+真实本地 Qwen 烟雾（默认跳过；先启动 `pnpm dev:ml`，并用 `LABELING_ML_URL` 指向它）：
 
 ```powershell
-# 另一个终端先运行 pnpm dev:ml（真实模型）
 $env:LABELING_REAL_ML_SMOKE = '1'
-pnpm exec vitest run apps/web/tests/real-ml.smoke.test.ts
+$env:LABELING_ML_URL = 'http://127.0.0.1:8765'
+
+pnpm exec vitest run apps/web/tests/real-ml.smoke.test.ts          # 真实 embed → reduce → cluster → visualize
+pnpm exec vitest run apps/web/tests/real-predictor.smoke.test.ts   # 真实 Qwen 发布/预测全路径（旧 24 条夹具）
+pnpm exec vitest run apps/web/tests/real-acceptance.smoke.test.ts  # 票 06 验收夹具（26 条）的 API 级烟雾
 ```
 
-## 当前限制（票 03 范围）
+`real-acceptance.smoke.test.ts` 用隔离临时数据目录、真实 Qwen 复跑 `fixtures/acceptance.jsonl`：内容视角×1 + `docType` 视角×1、seed 42、HDBSCAN 4/2；断言 2 个簇（12 产品 + 2 无关 / 12 项目）、显式未归类 2 条无关行、24 条训练样本、保护对无冲突、两留出句 `classified` 且标签正确、无关句 `ambiguous`/`unknown`。2026-12-26 实测结果与浏览器验收一致（阈值 0.730431 / 0.101904；产品 0.934086；项目 0.883730；天气 0.413358，`unknown`）。
 
-- 种子拆分、保护标签对、发布预测器、`/test` 预测历史与导出尚未实现（04–06）；`/test` 仍是占位页。票 03 已实现抽样、LLM 建议与人工标签复核。
-- LLM 调用是单次同步 HTTP（60 秒超时），没有流式、并发限制或取消按钮；失败尝试保留可重试。标签没有单独的删除入口；通过同名 upsert 更新定义，审计保留历史事件。
-- 复核视图包含全部噪声行与本快照全部审计；没有分页。`reviews/<snapshotId>.json` 会累积同一快照多次运行的样本/建议，未做清理 UI。未实现并发写锁（单用户单 Next 进程假设）。
-- 没有取消运行入口（`cancelled` 状态预留给后续）；后台队列在单进程内串行执行所有运行，同一 run 不会重复并发。服务重启会把未完成 run 标为 failed 并可重试（缓存保留）；不提供多进程/多实例并发写同一数据目录。
-- 超长文本按 `maxCharsPerView` 字符上限确定性截断（另受模型 2048 token 上限约束并逐行标记 `tokenTruncated`），不做滑窗切块。4 GiB 显存放宽批量或字符上限可能 OOM：错误会给出“减小批量/字符数或明确切换 CPU”的可操作提示。
-- 快照所有有效记录都参与嵌入；权重 >0 且所选字段全缺失的视角会被创建校验拒绝（提示改字段或把权重设为 0），不凭空制造文档形态信号。
-- 本地缓存暂无清理 UI/淘汰策略，可手工清理 `data/cache/`（内容寻址可重建）；大数组以 JSON 存盘，体积大于二进制表示但便于后续票读取。
-- 导入只接受文本 JSONL（文件选择在浏览器读取为文本后发送 JSON），不解析多重 JSON、CSV 或二进制文件；字段发现不把数组元素展开为独立路径；不提供删除或编辑快照（快照不可变）。
-- 单用户、本机运行；无登录、权限或并发编辑保护。文件写入是原子的，但同一数据目录的多进程并发写没有加锁。
-- 建议通过 `LABELING_DATA_DIR` 隔离自动化测试数据，不要拿真实数据目录跑测试。
+### 真实浏览器验收
 
-## Qwen 本地运行调研
+- 固定夹具：[fixtures/acceptance.jsonl](fixtures/acceptance.jsonl)（26 条合成 JSONL：12 条「支付产品资料」、12 条「支付项目开发」、2 条无关文本；字段 `id/title/docType/content/meta`，无隐私）。
+- **验收文档**：[docs/e2e-acceptance.md](docs/e2e-acceptance.md) 记录 2026-12-26 的模型/运行时/数据快照/运行/预测版本、逐条观察到的状态/匹配分/gap/证据/阈值、判定与纠错、导出校验与审计、验收中发现并修复的界面缺口，以及截图/导出证据路径。
+- 截图与导出证据在 `docs/acceptance-evidence/`；该次数据目录（含完整状态）在 `data/acceptance-20261226/`（已被忽略，不提交）。
+- 自动化测试用 `isolateDataDir()` 把 `LABELING_DATA_DIR` 指向临时目录，不触碰真实数据；浏览器验收用独立目录。
 
-原 Qwen3-Embedding-0.6B 本地环境与性能调研（2026-12-25，RTX 2050 4 GiB 实测）保留在 [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md)；基准脚本与结果 JSON 保持原样。票 02 的计算服务协议、运行数据形状、组合向量公式、缓存/重试语义与真实烟雾结果见 [docs/ml-service.md](docs/ml-service.md)。
+## 常见错误与排查
+
+| 现象 | 原因与处理 |
+|---|---|
+| `/runs` 显示「本地计算服务不可用」或错误 503 | 计算服务没起或没起对。另开终端 `pnpm dev:ml`；`GET http://127.0.0.1:8765/health` 看 `ok`、`model.exists`、`cuda.available`、`problems`。确认 Next 的 `LABELING_ML_URL` 与计算服务端口一致。 |
+| `pnpm dev:ml` 报找不到 Python/模型 | 设置 `LABELING_PYTHON` 与 `LABELING_MODEL_PATH`（见上文 worktree 示例）；或按 [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md) 建 `.venv` 并放好模型。模型只从本地加载，不自动下载。 |
+| CUDA OOM / 显存不足 | 减小批量或每视角字符数后新建/重试；或明确选 CPU（同一模型 float32，慢但可跑）；应用不会静默切换设备或模型。4 GiB 卡不要同时跑多个模型进程。 |
+| 视角创建被拒：没有可用文本/文档形态信号 | 所选字段在该快照里全缺失。换字段（如 `docType`、`title`）或把该视角权重设 0；没有可靠文档形态线索时不能保证分离。 |
+| 端口 3084/8765 被占用 | 先停旧的 `pnpm dev`/`next start`/计算服务。`pnpm ml:stop`（同一 `LABELING_DATA_DIR`/端口）会校验 pid 后停止；查询 `Get-NetTCPConnection -LocalPort 3084,8765`。 |
+| 端口/数据目录不是预期 | PowerShell 每个终端是独立进程：`$env:LABELING_DATA_DIR`、`$env:LABELING_ML_URL` 要在启动 Next 的那个终端里也设置。`pnpm ml:stop` 与启动用同一数据目录。 |
+| LLM 请求建议失败/409 | `/settings` 检查 Base URL 与模型（Base URL 通常以 `/v1` 结尾；拼 `/chat/completions`）；本地 mock 是否启动；错误尝试保留可重试；未配置时仍可人工命名。 |
+| 发布返回 409 | 看 `blockers`：`no-confirmed-labels`（先复核并确认标签）、`protected-pair-conflict`（按冲突行拆分/改标/撤回保护）、`anchor-mispredicted`（锚点留一预测不通过；补已确认样本/换锚点/撤回保护）。 |
+| `/test` 提示缺必需字段或 400 | 当前版本的必需字段 = 冻结版本所有 `weight>0` 视角的字段集合（常见 `content` + `docType`）；逐项填。不会用空值补位。 |
+| 预测 409/503 | 409 多为本地模型与冻结版本不匹配（换回发布时同一模型/权重）；503 为计算服务不可用。 |
+| 导出 409 | 运行未完成（等完成/先重试失败阶段）；或来源记录已有顶层 `__labeling` 字段（错误会列出冲突行号，重命名后重新导入即可）。 |
+| 下载看到的摘要没变 | 运行页导出摘要是快照；复核动作后会自动刷新，也可点「刷新摘要」。下载本身每次按当前状态重新生成。 |
+| 页面刷新/重启后数据还在吗 | 快照、运行、复核、预测版本、测试历史、判定、纠错、审计都在 `data/` 下；在同一个 `LABELING_DATA_DIR` 重启即可继续。`data` 目录不要提交，`llm-settings.json` 若填过 Key 尤其注意。 |
+| 安装提示 ERR_PNPM_IGNORED_BUILDS | 检查 `pnpm-workspace.yaml` 的 `allowBuilds` 是否允许必要的构建脚本（如 `@tailwindcss/oxide`、`sharp`），然后重新 `pnpm install`。 |
+
+## 已知限制与设计边界
+
+- 单用户、本机运行；无登录/权限/多人同时编辑，也没有同一数据目录的多进程写锁（单 Next 进程假设）。文件写入原子但并发写不加锁。
+- 运行目前包含快照的全部有效记录，没有「只选一部分记录运行」；无效行不进入运行与导出。
+- 只支持两侧种子拆分；没有合并/删除单个子组或撤销拆分的按钮（可对同簇再次拆分）；保护对只能整对撤回，不能只删某侧锚点。
+- 重跑时按快照行号继承覆写、标签体系、子组、锚点与保护对；旧簇标签不会自动沿用，新运行必须重新复核。
+- 仅全局 `acceptThreshold` + `minGap`，不按类校准；小样本留一验证偏乐观，`provisional` 只表示「未校准」；匹配分是相似度，不是概率或准确率。
+- 标签没有单独删除入口（同名 upsert 更新定义）；复核审计/样本建议在同一快照内累积，列表无分页；审计事件很多时也会全量扫描本地文件。
+- LLM 调用是同步单次 HTTP（60s 超时），无流式、无并发限制或取消；不自动记隐藏思维过程；无自动重试队列。失败保留并重试；人工命名始终可用。
+- 在线预测只做单条同步 HTTP（一次 `/embed`）；无批量预测、无自动准确率/召回/混淆矩阵面板；没有自动调参或自动权重学习。
+- 没有删除预测版本/测试记录/纠错条目/审计事件的界面或 API（不可变设计）；没有缓存淘汰/清理 UI（可手工清 `data/cache/`，内容寻址可重建）。
+- 文本按 `maxCharsPerView` 字符上限确定性截断，另受模型 2048 token 限制并逐行标记；不做滑窗切块。
+- 导入只接受文本 JSONL（CSV/二进制不支持）；字段发现不把数组元素展开为独立路径。
+- 导出保留命名空间 `__labeling` 若与来源顶层字段冲突则 409；不静默改字段或命名空间。
+- 没有项目内 Playwright 测试套件；最终真实浏览器验收通过浏览器自动化脚本人工驱动并在 [docs/e2e-acceptance.md](docs/e2e-acceptance.md) 留存证据与步骤（可复现的加载/判定/接口契约由自动化测试覆盖）。确定性 mock LLM 仅用于验收，生产请配置真实兼容端点。
+
+## 文档索引
+
+- [docs/e2e-acceptance.md](docs/e2e-acceptance.md) — 票 06 真实浏览器验收证据（日期、模型、夹具、步骤、实际数值、截图、修复）。
+- [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md) — 本地 Qwen3-Embedding-0.6B 环境与性能调研（2026-12-25，RTX 2050 4 GiB 实测，保留原文）。基准脚本 `benchmark_embedding.py` 与 `benchmark_results.json` / `benchmark_cpu_short.json` 保持原样。
+- [docs/ml-service.md](docs/ml-service.md) — 计算服务协议、运行配置/制品/缓存/重试与真实烟雾。
+- [docs/labeling-review.md](docs/labeling-review.md) — 复核状态形状、抽样、LLM 请求与解析、标签/覆写/拆分/保护对/门禁的 API 与语义。
+- [docs/predictor-test.md](docs/predictor-test.md) — 不可变预测版本、发布门禁、阈值校准、在线预测、测试记录/判定/纠错池与 `/test` 页面。
+- `fixtures/acceptance.jsonl` — 票 06 固定验收夹具（合成数据，无隐私）。
+- `docs/acceptance-evidence/` — 验收截图、下载的标注 JSONL 与摘要快照。

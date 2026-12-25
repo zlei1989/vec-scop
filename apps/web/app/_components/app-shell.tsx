@@ -4,6 +4,7 @@ import { cn } from '@workbench/ui';
 import {
   Boxes,
   Database,
+  Download,
   FlaskConical,
   Settings2,
   ShieldCheck,
@@ -32,6 +33,12 @@ const NAV_ITEMS: NavItem[] = [
     label: '测试结果',
     icon: FlaskConical,
     isActive: (pathname) => pathname === '/test' || pathname.startsWith('/test/'),
+  },
+  {
+    href: '/export',
+    label: '导出与审计',
+    icon: Download,
+    isActive: (pathname) => pathname === '/export' || pathname.startsWith('/export/'),
   },
   {
     href: '/settings',

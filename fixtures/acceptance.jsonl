@@ -1,0 +1,26 @@
+{"id":"prod-01","title":"扫码收款产品手册","docType":"产品资料","content":"扫码收款产品支持电脑端和手机端收款，手册介绍收款功能、交易费率、适用场景、商户开通流程和日常使用步骤。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"prod-02","title":"聚合支付产品费率说明","docType":"产品资料","content":"聚合支付产品资料列明交易手续费率、结算周期、退款规则和适用商户类型，并说明如何申请开通及使用。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"prod-03","title":"线上收银台产品介绍","docType":"产品资料","content":"线上收银台提供多种支付方式，适用于电商和线上服务场景；资料介绍产品功能、费率、接入版本和开通指引。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"prod-04","title":"分账产品适用场景","docType":"产品资料","content":"分账产品可以把一笔收款按规则分给多个收款方，本文说明产品功能、适用业务场景、分账费率、开通条件和使用步骤。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"prod-05","title":"商户收款开通指南","docType":"产品资料","content":"商户开通收款产品的流程、所需材料、费率档位、适用场景和使用注意事项，面向准备开通收款服务的商户。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"prod-06","title":"跨境收款产品说明","docType":"产品资料","content":"跨境收款产品支持多币种结算，适合外贸和跨境电商；产品资料列出功能、费率、适用场景和开通使用指引。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"prod-07","title":"退款与对账功能说明","docType":"产品资料","content":"退款与对账是支付产品的基础功能，本文介绍退款时效、对账频率、手续费处理、适用场景和日常使用方式。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"prod-08","title":"支付产品常见问题","docType":"产品资料","content":"支付产品常见问题：如何开通、如何查看费率、哪些场景可以收款、退款多久到账、对账单如何下载和使用。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"prod-09","title":"收款产品选型对比","docType":"产品资料","content":"对比扫码收款、线上收银台、分账等支付产品的功能差异、费率区间、适用场景和开通门槛。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"prod-10","title":"门店收款使用手册","docType":"产品资料","content":"门店收款产品的日常使用手册：创建收款码、核对交易、查看费率与结算记录、处理退款以及联系售后。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"prod-11","title":"代收代付产品概述","docType":"产品资料","content":"代收代付产品面向平台类商户，介绍产品功能、收费费率、可用的业务场景、签约开通流程和使用限制。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"prod-12","title":"支付产品费率与开通说明","docType":"产品资料","content":"最新支付产品费率与开通说明：各收款方式的功能、费率标准、结算周期、适用场景、申请材料和使用入口。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"proj-01","title":"支付中台项目开发方案","docType":"项目开发","content":"支付中台项目开发方案：需求分析、系统设计、接口联调、开发排期、里程碑、测试验收和上线实施计划。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"proj-02","title":"接口联调与开发排期","docType":"项目开发","content":"本项目接口联调安排：联调环境准备、对接方分工、开发排期、联调里程碑、问题跟踪和测试上线节点。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"proj-03","title":"收银台重构项目计划","docType":"项目开发","content":"收银台重构项目的开发计划，包含需求评审、接口设计、排期拆解、里程碑评审、测试验收和上线实施。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"proj-04","title":"支付网关上线实施方案","docType":"项目开发","content":"支付网关上线实施方案：需求确认、接口联调、灰度发布、开发排期、里程碑、测试验收和上线回滚预案。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"proj-05","title":"支付系统测试验收计划","docType":"项目开发","content":"支付系统测试验收计划：测试范围、用例评审、接口联调进度、缺陷修复安排、验收里程碑和上线实施步骤。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"proj-06","title":"支付项目里程碑周报","docType":"项目开发","content":"支付项目第 6 周里程碑周报：需求完成情况、接口联调进度、开发排期风险、测试验收安排和上线准备。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"proj-07","title":"商户后台开发排期","docType":"项目开发","content":"商户后台开发排期：需求拆分、任务估算、人员分工、接口联调时间点、阶段里程碑、测试验收和上线实施。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"proj-08","title":"退款服务接口联调方案","docType":"项目开发","content":"退款服务接口联调方案：联调范围、接口协议、数据准备、开发排期、问题处理、测试验收和上线实施。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"proj-09","title":"支付项目测试上线安排","docType":"项目开发","content":"支付项目测试上线安排：测试环境、验收标准、发布窗口、开发排期、里程碑和上线后的观察计划。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"proj-10","title":"对账系统项目需求分析","docType":"项目开发","content":"对账系统项目需求分析文档：背景目标、需求清单、接口依赖、项目里程碑、开发排期、测试验收和上线实施。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"proj-11","title":"支付研发项目排期表","docType":"项目开发","content":"支付研发项目排期表：需求分析、开发任务、接口联调窗口、测试阶段、验收里程碑和上线实施责任人。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"proj-12","title":"支付项目上线检查清单","docType":"项目开发","content":"支付项目上线实施前的检查清单：需求确认、接口联调完成、测试验收通过、开发排期收尾和里程碑签核。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"misc-01","title":"上海天气简报","docType":"其他","content":"明天上海多云转晴，最高气温二十四度，夜间有小雨，东南风二级。","meta":{"synthetic":true,"language":"zh-CN"}}
+{"id":"misc-02","title":"周末展览资讯","docType":"其他","content":"市博物馆本周末推出免费展览，展期为两天，地铁二号线可直达。","meta":{"synthetic":true,"language":"zh-CN"}}
