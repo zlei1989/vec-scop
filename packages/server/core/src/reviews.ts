@@ -21,6 +21,8 @@ export function createEmptyReviewState(
     revision: 0,
     labels: [],
     rowOverrides: [],
+    subgroups: [],
+    protectedPairs: [],
     runs: {},
     audit: [],
   };

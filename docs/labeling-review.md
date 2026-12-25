@@ -81,8 +81,8 @@ LabelDefinition = {
 
 - 返回顺序与聚类制品 `lineNumbers` 一致；每条记录最多一个 `labelId`。
 - 行覆写是数据集级：在运行 A 上做的覆写，在运行 B 的解析中同样优先（按 `lineNumber`）。
-- 噪声永不走第 2 条；只有显式 `override-row` 才能让它有标签或显式未归类。
-- 04 票加入复核子组时，建议在解析里插在「行级覆写」与「簇标签」之间：`override > subgroup > cluster > none`；给 `RunReviewState` 增加例如 `subgroups`/`seedAssignments`，沿用同一个 `ReviewState` 文件，并扩展 `getEffectiveLabels` 即可。**本票未实现子组**。
+- 噪声永不走簇标签；只有显式 `override-row`（或 04 票的人工子组）才能让它有标签或显式未归类。
+- **04 票已实现子组**：解析优先级为 `override > subgroup > cluster > none`，并新增 `subgroupId` 字段；详见文末「票 04」第 7.2 节（下面几条是 03 票结束时的交接记录，保留作历史）。
 - 05 票的训练行集合：`getEffectiveLabels(runId).filter(a => a.labelId !== null)`；被拒绝/未接受的建议不会出现在这里。分类器还需要用标签 `labels` 与样本行号去取原始视角文本/嵌入；样本与成员信息可从 `getRunReview` / `clusters[*].samples` / 聚类制品得到。
 
 ## 2. 抽样
@@ -176,3 +176,155 @@ LabelDefinition = {
 - 复核状态没有版本历史快照（只有追加的审计事件和保留的样本/建议尝试）。行级覆写和簇绑定以当前值为准；历史见审计。
 - `reviews/<snapshotId>.json` 未按运行裁剪；同一快照的多次运行的样本/建议都会保留。大样本量时 `GET review` 会返回全部噪声行与历史尝试（非嵌入大数组）。
 - 与其他本地状态一样，多进程并发写同一数据目录未加锁；单用户单 Next 进程假设不变。
+
+
+---
+
+# 票 04：混簇种子拆分、受保护标签对与发布阻断
+
+本票在票 03 的 `ReviewState`（`data/reviews/<snapshotId>.json`，schemaVersion 仍为 1，新增字段都带默认值所以旧文件可直接读）上扩展；不修改 `data/runs/` 与 `data/cache/` 制品。计算服务的 `/embed`、`/umap`、`/hdbscan` 协议未变。
+
+## 7.1 新增的复核状态
+
+```ts
+ReviewState {
+  // 票 03 已有：labels / rowOverrides / runs / audit
+  subgroups: ReviewSubgroup[],     // 数据集级子组定义（按行身份保存；旧文件缺省为 []）
+  protectedPairs: ProtectedPair[], // 数据集级保护对 + 锚点（按行身份保存；缺省为 []）
+}
+
+ReviewSubgroup = {
+  id: "grp_<uuid>",               // 稳定 ID（跨运行继承时不变）
+  labelId,                        // 子组标签；优先级高于簇标签
+  seedLineNumbers: number[],      // 创建时的两侧种子（按行身份保留，供继承/再拆分）
+  lineNumbers: number[],          // 子组成员（含种子；完整覆盖被拆的簇）
+  originRunId, originClusterId,   // 只记录来源运行与原 HDBSCAN 簇；不伪造新的簇
+  createdAt, updatedAt, note,
+}
+
+ProtectedPair = {
+  id: "pair_<uuid>",
+  sides: [{ labelId, anchors: number[] }, { labelId, anchors: number[] }], // 每侧 ≥1 个已确认锚点
+  createdAt, updatedAt, note,
+}
+```
+
+- `RunReviewState` 新增 `subgroupIds: string[]`（**本运行生效**的子组 ID 快照）与 `subgroupsCarried: boolean`。
+  子组定义只在 `state.subgroups` 存一份；某运行是否使用它由 `subgroupIds` 决定。
+- **旧运行不被后来拆分改写**：在运行 B 新建/重拆子组只会改 B 的 `subgroupIds`，运行 A 的 `subgroupIds` 不变。
+- **重跑继承**：某个运行第一次初始化复核状态时（`GET review` / `getEffectiveLabels` / 保护检查 / 首次动作都会懒初始化），
+  从「最近一个带有非空 `subgroupIds` 的先前运行」按行身份复制这些子组 ID 到新运行的 `subgroupIds`；
+  子组 ID、种子、标签、成员行保持不变（`originRunId` 仍是旧运行），并追加一条 `subgroups-carried` 审计。
+  旧簇的 `clusters[*].labelId` 绝不复制到新运行；新运行的簇绑定从空开始，必须重新复核。
+  没有先前子组时不继承任何东西。
+- 行级覆写、标签体系、锚点、保护对本来就是数据集级，按行身份天然保留。
+- 语义注意：继承来的子组在新运行里仍然生效（`override > subgroup > cluster > none`），所以它们继续把成员行标成子组标签；
+  若新聚类的某个未拆分组（簇去掉子组覆盖后的剩余成员）同时包含保护对两侧锚点，就会重新触发 `cluster-mixed` 阻断。
+  如果新聚类只是把两个**已经由继承子组正确分开**的锚点放进同一个 HDBSCAN 簇，则不会阻断（簇已被子组拆分）。
+  新运行里再次 `apply-split` 同一簇会替换**本运行**中与该簇重叠的适用子组（包括继承来的），新子组是新 ID、`originRunId = 当前运行`。
+
+## 7.2 最终标签解析（05/06 唯一入口）
+
+`getEffectiveLabels(runId)`（`@workbench/api`）现在按以下优先级逐行解析，每条记录仍最多一个 `labelId`：
+
+| 优先级 | 来源 `source` | 条件 |
+|---|---|---|
+| 1 | `override` | `rowOverrides` 有该行；`labelId=null` 即 `explicitlyUnclassified=true` |
+| 2 | `subgroup` | 该行属于本运行 `subgroupIds` 中的某个子组（`subgroupId` 给出子组 ID） |
+| 3 | `cluster` | 非噪声簇且该运行的簇绑定 `labelId != null` |
+| 4 | `none` | 其他（含未覆写噪声、未复核簇） |
+
+- `EffectiveLabelAssignment` 新增 `subgroupId: string | null`（只要该行属于某个生效子组就会给出，与 `source` 无关），`source` 增加 `'subgroup'`；`overridden` 仍只表示行级覆写；`explicitlyUnclassified` 只表示显式未归类覆写。
+- 噪声行不会因簇标签得到标签；但如果它被行覆写，或按行身份继承/落在人工确认的子组里，则按 override / subgroup 得到人工确认标签（这是人工确认而非自动簇标签）。
+- `getEffectiveLabels` 首次读取时会像 `GET review` 一样懒初始化该运行的复核状态（包括继承子组与懒生成样本），然后返回与 `clustering.lineNumbers` 顺序一致的全部行。
+- **05 的训练行集合**：`getEffectiveLabels(runId).filter(a => a.labelId !== null)`；未确认/未复核/仅建议/被拒绝的记录 `labelId === null`，`source === 'none'`。样本原文用 `review.clusters[*].samples[*].text` 或 `buildViewText` 重算；向量用运行自己的 `combined-embeddings` 制品（`run.artifacts.combined.cacheKey`，`CombinedEmbeddingsArtifactSchema`，`lineNumbers` 与 `vectors` 对齐）——**不要用 UMAP/2D 坐标**。
+
+## 7.3 种子拆分
+
+- **预览**（只读、无副作用）：`previewRunSplit(runId, { clusterId, sides })`（`@workbench/api`）或 `POST /api/runs/[id]/split-preview`，请求 `SplitPreviewRequestSchema`，响应 `{ preview: SplitPreview }`。
+  预览**不会**创建标签、子组或写审计；`revision` 不变。
+- **确认**：`POST /api/runs/[id]/review` 的 `apply-split` 动作（`{ action:'apply-split', clusterId, sides, note? }`）。
+  确认时用同一输入重新计算同一分区（确定性），随后才写状态。
+- `sides` 恰好两项：`[{ seedLineNumbers: number[] (1..10), labelId? , label? }, ...]`；每侧必须且只能给 `labelId` 或 `label`（`LabelDraftSchema`）。
+  - `labelId` 必须是已存在标签（否则 404）。
+  - `label` 是新建/更新同名标签的草稿：**只有确认时才 upsert**（同名则更新定义，不建副本）；预览只回显名称，`labelId=null`（若已有同名标签则预览给出其已有 ID）。
+  - 两侧标签必须不同（按规范化名称/id）；同一行不能同时作为两侧种子；种子行必须都属于该簇（否则 400；运行里不存在该行 404）。
+  - 种子之外必须至少还有 1 条簇成员，否则 400（「没有其他成员，无法拆分」）。
+- **分组算法**（`nearest-seed-centroid-cosine-v1`）：用该运行的 `combined-embeddings` 加权向量（与聚类同一表示；不用 UMAP 坐标、不再调用嵌入模型）。
+  每侧质心 = 该侧种子向量的均值再 L2 归一化；种子固定留在自己一侧，其余簇成员按对两个质心的余弦相似度取较大者（完全相等时归侧 0，确定性）；
+  簇的全部成员恰好被分到两个子组（不重不漏）。两侧质心余弦 ≥ 1−1e-9（无法区分）时返回可读 400；成员或种子缺少向量 / 零向量也返回可读错误。
+  预览给出每组 `lineNumbers`、`count`、`seedLineNumbers`、`labelId/labelName`，以及最靠近该侧质心的最多 3 条代表记录 `{lineNumber, preview, similarity}`，并带 `embedding: { source:'combined-embeddings', cacheKey, dimension }`。
+- **确认后**：为每侧新建 `ReviewSubgroup`（`grp_<uuid>`，稳定 ID；`originRunId`、`originClusterId` 保留原 HDBSCAN 簇），把它们加入本运行 `subgroupIds`；先移出本运行中与待拆簇成员有交集的旧子组 ID（仅本运行）。写 `split-applied` 审计（含两侧标签名/条数/种子行与备注）；若新建了标签另有 `label-created`/`label-updated` 审计。
+- 已确认簇标签可以继续保留；子组标签在解析时优先于它。行级覆写仍最高，未被覆写的子组行 `source='subgroup'`。
+- 限制：只支持两侧；不能直接删除单个子组或合并子组（可对同一簇再次 `apply-split` 重新划分子组；撤回保护对请用保护动作）。
+
+## 7.4 保护对与锚点
+
+保护对是数据集级（跨运行共享），锚点按快照行号保存。动作（都走 `POST /api/runs/[id]/review`，返回最新 `review`）：
+
+| action | 字段 | 校验与效果 |
+|---|---|---|
+| `create-protected-pair` | `sides: [{labelId, anchors}, {labelId, anchors}], note?` | 两标签存在且不同；每侧 `anchors` 1..20 个且不重复、不跨侧重叠；**每个锚点行必须是当前运行里最终标签正好等于该侧标签的已确认记录**（否则 400 可读错误；行不在当前运行 400；标签不存在 404）。同一对标签（无序）只能有一个保护对（409）。写 `protected-pair-created`。 |
+| `update-protected-pair` | `pairId, sides, note?` | 同上校验并替换两侧标签/锚点；不能与其他保护对重复；写 `protected-pair-updated`（摘要记录旧锚点→新锚点）。`note` 省略保留原备注；提供空串则清空。 |
+| `remove-protected-pair` | `pairId, note?` | 删除保护对（其锚点随之移除，不影响行标签）；写 `protected-pair-removed`（含原锚点）。不存在 404。 |
+
+- 「已确认」的判定完全来自 `getEffectiveLabels`（override / subgroup / cluster 均可；仅草稿建议、未复核簇、未覆写噪声不行）。因此改标签后锚点校验才可通过；改掉锚点标签后冲突检查会报 `anchor-mismatch`。
+- 锚点自动建议：`ProtectionReport.anchorSuggestions: [{ labelId, labelName, lineNumbers }]`，对每个有已确认行的标签最多给 3 个行号（优先该标签簇的当前样本卡，再是子组种子，再是其他已确认行）。界面用它渲染可选锚点，并允许输入其他已确认行号；建议本身不是锚点，只有创建/更新动作才落盘。
+- `RunReviewView` 新增：`subgroups: ReviewSubgroup[]`（本运行生效）、`protectedPairs: ProtectedPair[]`、`protection: ProtectionReport | null`（未完成聚类时 null）。
+
+## 7.5 共享硬冲突检查（05 发布前调用）
+
+**入口（`@workbench/api`，均为只读计算 + 懒初始化当前运行状态）：**
+
+```ts
+getEffectiveLabels(runId): EffectiveLabelAssignment[]
+getProtectionReport(runId): ProtectionReport
+getPublishGate(runId): PublishGate          // { allowed, blockers, protection, ... }
+assertPublishAllowed(runId): PublishGate    // 不通过时抛 ServiceError('CONFLICT', 可读信息, { blockers })
+```
+
+HTTP：`GET /api/runs/[id]/protection` → `{ protection: ProtectionReport }`（与 review 里的 `.protection` 完全同源同算法）。
+`getPublishGate` / `assertPublishAllowed` 目前只在服务端 API 导出（05 可直接复用；如需给浏览器再包一层路由即可）。
+
+**保护对（A × B）的冲突种类 `ProtectionConflict.kind`：**
+
+1. `cluster-mixed` —— 某个非噪声簇中**未被任何生效子组覆盖的剩余成员**同时包含 A、B 两侧的锚点（未拆分混簇）。`resolutions` 含 `split-cluster`、`override-row`、`remove-pair`。
+2. `subgroup-mixed` —— 某个本运行生效的子组同时包含 A、B 两侧的锚点。`resolutions` 含 `override-row`、`remove-pair`。
+3. `anchor-mismatch` —— 保护对声明的锚点行不在本次运行结果里，或它当前的最终标签 ≠ 声明标签（例如后来把该行覆写成别标签、改绑簇、或在新运行里尚未重新确认）。`resolutions` 含 `override-row`、`rebind-cluster`、`remove-pair`。
+4. `row-contradiction` —— 某行被**行级覆写**为 A 或 B，但它所属的簇/子组标签是保护对另一侧（覆写与所属组标签跨保护对矛盾；无子组时看簇标签，有子组时看子组标签）。`resolutions` 含 `override-row`、`rebind-cluster`、`remove-pair`。
+
+每条冲突有稳定 ID（`conf_<pairId>_<kind>_<cluster>_<subgroup>_<lines>`）、`pairId`、`labelIds`、`clusterId | null`、`subgroupId | null`、`lineNumbers`（具体冲突行）、`sideAAnchors` / `sideBAnchors`、`message`（中文可读）、`resolutions`。
+`ProtectionReport` = `{ runId, snapshotId, checkedAt, pairs: ProtectedPairView[], conflicts, blocking, confirmedRowCount, confirmedLabelCount, anchorSuggestions }`；
+`blocking === conflicts.length > 0`。`ProtectedPairView.conflictIds` 给出该保护对的冲突。
+
+**判定要点 / 何时不阻断：**
+
+- 没有保护对，或保护对存在但当前冲突为空 → 保护约束「已生效」（UI 明示）。
+- 两侧锚点被拆进**不同**的生效子组、且各自最终标签正确、没有覆写矛盾 → `cluster-mixed`/`subgroup-mixed` 解除，`anchor-mismatch` 也不报 → `blocking=false`。
+- 未拆的簇一旦同时含两侧锚点就阻断（即使这些锚点的最终标签被行覆写「暂时」改对，也算混簇）。
+- 非保护标签的行、未确认行、噪声本身都不参与混簇判定（锚点失配除外）。
+- 继承来的子组在重跑中继续生效，也会继续把锚点分开（见 7.1 的语义说明）；若新聚类把一个未拆分组又混入两侧锚点，会重新阻断。
+
+**发布门禁（`PublishGate`）**：`blockers` 目前会产出
+- `{ code:'no-confirmed-labels' }`：`confirmedLabelCount === 0`（没有任何已确认标签行）时阻断；
+- `{ code:'protected-pair-conflict', pairId, conflictId }`：每个保护冲突各一条（message 为对应冲突消息）。
+
+`allowed === blockers.length === 0`。**05 必须调用 `getPublishGate(runId)`（或 `assertPublishAllowed` / `getProtectionReport`）并在其后追加自己的锚点分类检查**：
+用该运行冻结分类器对 `gate.protection.pairs[*].sides[*].anchors` 中的每个锚点行预测，若预测标签不是锚点声明的 `labelId`（或不确定/未知）→ 同样必须阻断发布。
+锚点行与标签可从 `getProtectionReport(runId).pairs[].sides[].{labelId, anchors}` 拿到；已确认训练行来自 `getEffectiveLabels(runId)`（`labelId !== null`）。
+本票**没有**实现发布、预测器、在线预测，也没有实现「分类器对锚点预测错误」的检查。
+
+## 7.6 审计与测试
+
+- 新增审计动作：`split-applied`、`protected-pair-created`、`protected-pair-updated`、`protected-pair-removed`、`subgroups-carried`（都沿用 `AuditEvent` 形状，含 `note` 可选、倒序返回）。`split-applied` 的摘要记录簇、两侧标签、条数、种子行；保护对事件摘要记录标签与锚点变化；撤回记录原锚点。
+- 新增测试（公开 API / 路由服务边界，假嵌入与假 ML 服务）：
+  - `apps/web/tests/review-split.test.ts`：预览无副作用（不建标签/子组/审计、revision 不变）、两组合并不重不漏、种子归各自侧、同输入可复现、HTTP 预览契约；确认后子组稳定 ID、标签优先于簇、override 仍最高、审计；错误矩阵（种子不属于簇/不存在、同标签、同名草稿、重叠种子、整簇都是种子、坏标签）；再次应用拆分。
+  - `apps/web/tests/review-protection.test.ts`：保护对要求两个不同标签且双方锚点已确认；创建/更新锚点/撤回与审计；共享校验 `cluster-mixed`/`row-contradiction`/`subgroup-mixed`/`anchor-mismatch` 与拆分后解除；门禁（无确认标签、每个冲突一条 blocker、`assertPublishAllowed` 抛错）；重跑保留覆写/子组/种子/锚点/保护对、旧簇标签不沿用、旧运行不被改写；重跑合并簇重新阻断并在新运行重新拆分后解除。
+
+## 7.7 本票限制 / 交接备注
+
+- 只支持把簇拆成**两个**子组；没有「合并子组」「撤销拆分」「删除单个子组」动作；对同簇再次 `apply-split` 会重新划分并在本运行替换重叠子组。
+- 子组按行身份跨运行继承（包括成员在新运行里变成噪声的行仍按其子组标签计入人工确认）；继承是运行首次初始化时的一次性快照，之后旧运行的改动不会回流到已初始化的运行。
+- 锚点属于保护对；不能只删某一侧锚点而保留保护对（「撤回保护」会删整对，随后可重建）。更新锚点时两侧都必须仍有 ≥1 个已确认锚点。
+- 保护检查是应用层的冲突检测 + 阻断，不是 HDBSCAN 原生约束；`anchorSuggestions` 只是 UI 建议（最多 3 行/标签），可能不含某个特定已确认行；可在 UI 输入其他已确认行号。
+- 05 的锚点分类检查、无确认标签 / 阈值 / 冻结分类器 / 预测版本等不在本票范围内。
