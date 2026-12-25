@@ -426,6 +426,12 @@ export function RunForm({
   const mlUnavailable = health ? !health.reachable || !health.health?.ok : false;
   const cudaUnavailable =
     form.device === 'cuda' && health?.health ? !health.health.cuda.available : false;
+  const hasUsableDocumentFormField = snapshot.fields.some(
+    (field) =>
+      field.fillCount > 0 &&
+      (TITLE_FIELD_HINTS.includes(field.path.toLowerCase()) ||
+        /title|doc.?type|category/i.test(field.path)),
+  );
 
   function addView() {
     const used = new Set(form.views.flatMap((view) => view.fields));
@@ -588,6 +594,11 @@ export function RunForm({
           {snapshot.fields.length === 0 ? (
             <Alert tone="warning" title="该快照没有可用字段">
               有效记录里没有发现可构造文本的字段，无法创建视角。请修正数据后重新导入。
+            </Alert>
+          ) : !hasUsableDocumentFormField ? (
+            <Alert tone="warning" title="这份数据没有可用的文档形态字段" className="mb-3">
+              没有发现非空的 title、doc_type 等可用于构造文档形态视角的字段。仅靠内容视角的权重或聚类参数，
+              无法保证把“支付产品资料”和“支付项目开发”这类用途不同的内容分开；系统不会凭空制造文档形态信号。
             </Alert>
           ) : null}
           <div className="space-y-3">
