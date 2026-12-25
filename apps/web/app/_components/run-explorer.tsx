@@ -48,6 +48,7 @@ import {
   shortRunId,
 } from '../_lib/run-ui';
 import { ScatterPlot } from './scatter-plot';
+import { RunReview } from './run-review';
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'warning' }) {
   return (
@@ -269,7 +270,7 @@ function ClusterPanel({
                 <Badge tone="neutral">{noiseCount} 条 · 占 {formatPercent(noiseRatio)}</Badge>
               </div>
               <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
-                HDBSCAN 把这些记录标为噪声：它们不属于任何候选簇，也不是标签或失败。当前票不提供噪声的人工处理。
+                HDBSCAN 把这些记录标为噪声：它们不属于任何候选簇，也不是标签或失败。可在下方「抽样与标签复核」中把噪声逐条归入已有标签或显式标为未归类。
               </p>
               <div className="mt-2">
                 <MemberList members={run.noiseMembers} emptyText="没有噪声记录。" />
@@ -601,7 +602,7 @@ export function RunExplorer({ id }: { id: string }) {
       ) : null}
       {run.status === 'completed' ? (
         <Alert tone="info">
-          这里显示的是候选簇，不是最终标签；噪声（-1）不是标签，也不是失败。LLM 命名、人工复核、拆分与保护标签对属于后续票，本页不提供这些操作。
+          这里显示的是候选簇，不是最终标签；噪声（-1）不是标签，也不是失败。下方「抽样与标签复核」可重新生成/替换样本、请求 LLM 标签建议并人工接受、编辑、拒绝或手工命名；拆分、保护标签对与预测器发布属于后续票。
           {run.stats.clusterCount === 0 ? ' 本次没有形成任何簇：全部记录都在噪声队列中，可调整参数后新建运行。' : ''}
         </Alert>
       ) : null}
@@ -702,6 +703,14 @@ export function RunExplorer({ id }: { id: string }) {
           </CardContent>
         </Card>
       )}
+
+      {run.status === 'completed' ? (
+        <RunReview
+          run={run}
+          selectedCluster={selectedCluster}
+          onSelectCluster={setSelectedCluster}
+        />
+      ) : null}
 
       <ConfigDetails run={run} />
     </div>

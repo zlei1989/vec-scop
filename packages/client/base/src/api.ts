@@ -1,5 +1,7 @@
 import type {
+  AuditEventsResponse,
   CreateRunRequest,
+  EffectiveLabelsResponse,
   ImportSnapshotRequest,
   LlmSettingsResponse,
   LlmSettingsUpdate,
@@ -10,6 +12,9 @@ import type {
   RunListResponse,
   RunRecord,
   RunResponse,
+  RunReviewResponse,
+  RunReviewView,
+  ReviewAction,
   Snapshot,
   SnapshotListResponse,
   SnapshotResponse,
@@ -73,6 +78,34 @@ export async function apiRetryRun(id: string): Promise<RunDetail> {
     method: 'POST',
   });
   return body.run;
+}
+
+export async function apiGetRunReview(id: string): Promise<RunReviewView> {
+  const body = await httpJson<RunReviewResponse>(
+    `/api/runs/${encodeURIComponent(id)}/review`,
+  );
+  return body.review;
+}
+
+export async function apiApplyReviewAction(
+  id: string,
+  action: ReviewAction,
+): Promise<RunReviewView> {
+  const body = await httpJson<RunReviewResponse>(
+    `/api/runs/${encodeURIComponent(id)}/review`,
+    { method: 'POST', body: JSON.stringify(action) },
+  );
+  return body.review;
+}
+
+export async function apiGetRunAudit(id: string): Promise<AuditEventsResponse> {
+  return httpJson<AuditEventsResponse>(`/api/runs/${encodeURIComponent(id)}/audit`);
+}
+
+export async function apiGetEffectiveLabels(id: string): Promise<EffectiveLabelsResponse> {
+  return httpJson<EffectiveLabelsResponse>(
+    `/api/runs/${encodeURIComponent(id)}/effective-labels`,
+  );
 }
 
 export async function apiPreviewRunViews(input: ViewPreviewRequest): Promise<ViewPreviewResponse> {

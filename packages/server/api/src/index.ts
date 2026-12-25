@@ -2,6 +2,7 @@ export * from './errors';
 export * from './snapshots';
 export * from './settings';
 export * from './runs';
+export * from './review';
 export {
   buildViewText,
   cacheKeyOf,

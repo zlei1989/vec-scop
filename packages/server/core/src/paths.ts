@@ -42,6 +42,16 @@ export function getRunsDir(dataDir = getDataDir()): string {
   return join(dataDir, 'runs');
 }
 
+/** 数据集级复核状态（标签体系、覆写、审计）按快照 ID 存放。 */
+export function getReviewsDir(dataDir = getDataDir()): string {
+  return join(dataDir, 'reviews');
+}
+
+export function getReviewFile(snapshotId: string, dataDir = getDataDir()): string {
+  if (!/^snap_[a-zA-Z0-9-]+$/.test(snapshotId)) throw new Error('非法的快照 ID');
+  return join(getReviewsDir(dataDir), `${snapshotId}.json`);
+}
+
 export function getRunDir(id: string, dataDir = getDataDir()): string {
   return join(getRunsDir(dataDir), id);
 }

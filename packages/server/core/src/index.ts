@@ -5,5 +5,6 @@ export * from './fields';
 export * from './snapshots';
 export * from './settings';
 export * from './runs';
+export * from './reviews';
 export * from './run-utils';
 export * from './ml-client';
