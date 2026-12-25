@@ -312,6 +312,47 @@ describe('聚类运行（确定性假计算服务）', () => {
     expect(third.artifacts.visualization?.cacheKey).toBe(second.artifacts.visualization?.cacheKey);
     expect(third.artifacts.clustering?.cacheKey).not.toBe(second.artifacts.clustering?.cacheKey);
 
+    // 只改 2D 展示参数：聚类侧的嵌入/UMAP/HDBSCAN 全部复用缓存，簇指派与成员强度不变。
+    const hdbscanCallsBeforeFourth = ml.calls.hdbscan;
+    const umapCallsBeforeFourth = ml.calls.umap;
+    const fourthBody = {
+      ...weightedBody,
+      visualization: { nNeighbors: 8, minDist: 0.3, metric: 'cosine' },
+    };
+    const fourthCreated = await createRun(fourthBody);
+    expect(fourthCreated.status).toBe(201);
+    const fourth = await waitForRunToFinish(
+      (await readJson<RunResponse>(fourthCreated)).run.id,
+      { timeoutMs: 15_000 },
+    );
+    expect(fourth.status).toBe('completed');
+    expect(ml.calls.embed).toBe(embedCallsAfterFirst);
+    expect(ml.calls.hdbscan).toBe(hdbscanCallsBeforeFourth);
+    expect(ml.calls.umap).toBe(umapCallsBeforeFourth + 1);
+    expect(fourth.stages.find((stage) => stage.name === 'embed')?.cacheHit).toBe(true);
+    expect(fourth.stages.find((stage) => stage.name === 'reduce')?.cacheHit).toBe(true);
+    expect(fourth.stages.find((stage) => stage.name === 'cluster')?.cacheHit).toBe(true);
+    expect(fourth.stages.find((stage) => stage.name === 'visualize')?.cacheHit).toBe(false);
+    expect(fourth.artifacts.reduction?.cacheKey).toBe(second.artifacts.reduction?.cacheKey);
+    expect(fourth.artifacts.clustering?.cacheKey).toBe(second.artifacts.clustering?.cacheKey);
+    expect(fourth.artifacts.visualization?.cacheKey).not.toBe(second.artifacts.visualization?.cacheKey);
+    const secondAssignments = readArtifact<HdbscanAssignmentsArtifact>(
+      second.artifacts.clustering?.path,
+    );
+    const fourthAssignments = readArtifact<HdbscanAssignmentsArtifact>(
+      fourth.artifacts.clustering?.path,
+    );
+    expect(fourthAssignments.labels).toEqual(secondAssignments.labels);
+    expect(fourthAssignments.probabilities).toEqual(secondAssignments.probabilities);
+    expect(fourth.points.map((point) => point.cluster)).toEqual(
+      second.points.map((point) => point.cluster),
+    );
+    expect(fourth.artifacts.visualization?.requested.nNeighbors).toBe(8);
+    const fourthUmap = ml.umapRequests.at(-1)!;
+    expect(fourthUmap.nComponents).toBe(2);
+    expect(fourthUmap.nNeighbors).toBe(8);
+    expect(fourthUmap.minDist).toBe(0.3);
+
     // 旧运行仍是旧配置、旧权重、旧合并向量
     const old = await fetchRun(first.id);
     expect(old.config.views.map((view) => view.weight)).toEqual([1, 0.3]);
