@@ -2,7 +2,7 @@
 
 Blocked by: 02
 
-Status: ready-for-agent
+Status: completed
 
 ## Outcome
 
@@ -26,3 +26,8 @@ Status: ready-for-agent
 ## Out of Scope / Handoff
 
 不做受保护标签对、种子拆分、预测器发布/在线预测（04/05 票）。请为 04 提供：已确认 labels、簇标签映射、行级覆写、样本/成员信息的读取方式；为 05 提供：如何由已接受标签/子组/覆写得到「最终确认标签行集合」。合并前把 integration 最新 tip 合入本分支。
+
+## Resolution
+
+- Merged `ticket/03-labels-review` (d42a6e7d8a2595db74d24635a5ff0efbf5a8b26e) into `integration/jsonl-labeling-workbench` with merge commit `99a1600c1c06bf11cf843ac48ec136dc55830db6`. No conflicts.
+- Verified on integration with pnpm 12.4.2: `pnpm install --frozen-lockfile` (already up to date), `pnpm test` (11 files passed, 1 skipped; 38 tests passed, 1 skipped — the real-Qwen smoke test is opt-in and was not run), `pnpm typecheck` (all packages), `pnpm build` (Next.js 16.5.3 production build succeeded). No listeners left on 3084/8765.
