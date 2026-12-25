@@ -23,6 +23,10 @@ export interface FakeMlOptions {
   delayUmapMs?: number;
   delayEmbedMs?: number;
   delayHdbscanMs?: number;
+  /** 票 05 测试：按文本返回受控的已归一化向量；返回 undefined/null 时回落到默认哈希假嵌入。 */
+  embedOverride?: (text: string) => number[] | null | undefined;
+  /** 票 05 测试：指定模型权重指纹，用于验证「模型不一致时不预测」。 */
+  weightsSha256?: string;
 }
 
 export interface FakeMlServer {
@@ -170,7 +174,7 @@ export async function startFakeMlServer(options: FakeMlOptions = {}): Promise<Fa
     localOnly: true as const,
     dimension,
     maxSeqLength: 2048,
-    weightsSha256: 'f'.repeat(64),
+    weightsSha256: state.options.weightsSha256 ?? 'f'.repeat(64),
     loaded: state.loadedDevice !== null,
     loadedDevice: state.loadedDevice,
     loadedDtype: state.loadedDtype,
@@ -226,7 +230,9 @@ export async function startFakeMlServer(options: FakeMlOptions = {}): Promise<Fa
           }
           if (parsed.device) state.loadedDevice = parsed.device;
           if (parsed.dtype) state.loadedDtype = parsed.dtype;
-          const vectors = parsed.texts.map((text) => fakeEmbedding(text, dimension));
+          const vectors = parsed.texts.map(
+            (text) => state.options.embedOverride?.(text) ?? fakeEmbedding(text, dimension),
+          );
           const tokenCounts = parsed.texts.map((text) => Math.min(2048, Math.max(1, text.length + 2)));
           send(response, 200, {
             vectors,

@@ -334,7 +334,7 @@ pnpm exec vitest run apps/web/tests/real-ml.smoke.test.ts
 
 ## 8. 本票限制与后续票接口
 
-- 票 02 当时未实现 LLM 命名、复核标签、样本抽样、种子拆分、保护标签对、预测器、测试历史与导出；票 03 已补齐抽样/LLM 命名/人工复核（见 [docs/labeling-review.md](labeling-review.md)），拆分、保护对、预测器、测试与导出仍属 04–06。`/test` 仍是占位页。
+- 票 02 当时未实现 LLM 命名、复核标签、样本抽样、种子拆分、保护标签对、预测器、测试历史与导出；票 03 已补齐抽样/LLM 命名/人工复核（见 [docs/labeling-review.md](labeling-review.md)），票 04 已补齐拆分与保护对（同上），票 05 已补齐不可变预测版本、在线预测、`/test` 测试页与人工反馈（见 [docs/predictor-test.md](predictor-test.md)）；导出 JSONL 与最终浏览器验收仍属票 06。
 - 没有取消运行的 API/按钮（`cancelled` 状态为后续保留）；后台队列是单进程串行。若进程重启，未完成 run 会被标为 failed 并可重试（缓存保留）。多进程/多实例同时读写同一数据目录未加锁，不适合这样运行。
 - 视角预览只返回前几行文本；真正送入模型的完整文本按 `fields-newline-join-v1` 在 Node 构造。超长文本的规则是**按字符上限截断而不是滑窗切块**；另受模型 2048-token 上限约束，触发时 `tokenTruncated` 会逐行标记。`maxCharsPerView` 最大 2000、`max_seq_length` 2048 是 4 GiB 显存的安全设置；调大批量/字符数可能 OOM，错误会给出可操作提示（减小批量/字符数或明确切换 CPU）。
 - 快照所有有效记录都参与嵌入（不按空文本剔除）；权重 >0 的全缺失视角不能运行（提示设置权重 0 或改字段）。没有文档形态字段時界面只提示“无法保证分开相关类别”，不会凭空生成文档形态信息。

@@ -3,22 +3,29 @@
 import type {
   LlmSettingsView,
   MlHealthView,
+  PredictorDetail,
+  PredictorSummary,
   RunDetail,
   RunRecord,
   RunReviewView,
   Snapshot,
   SnapshotSummary,
   RunStreamPayload,
+  TestHistoryFilter,
+  TestRecordView,
 } from '@workbench/contracts';
 import useSWR from 'swr';
 import {
   apiGetLlmSettings,
   apiGetMlHealth,
+  apiGetPredictor,
   apiGetRun,
   apiGetRunReview,
   apiGetSnapshot,
+  apiListPredictors,
   apiListRuns,
   apiListSnapshots,
+  apiListTestRecords,
 } from './api';
 import { useEffect, useRef } from 'react';
 
@@ -27,6 +34,10 @@ export const llmSettingsKey = 'api:settings:llm';
 export const runsKey = 'api:runs';
 export const mlHealthKey = 'api:ml:health';
 export const runReviewKey = (id: string) => ['api:run-review', id] as const;
+export const predictorsKey = 'api:predictors';
+export const predictorKey = (id: string) => ['api:predictor', id] as const;
+export const testRecordsKey = (filter: TestHistoryFilter, predictorId?: string | null) =>
+  ['api:test-records', filter, predictorId ?? null] as const;
 
 const isActiveRun = (run: { status: string } | undefined | null): boolean =>
   run?.status === 'queued' || run?.status === 'running';
@@ -85,6 +96,33 @@ export function useRunReview(
     id && enabled ? runReviewKey(id) : null,
     () => apiGetRunReview(id as string),
     { fallbackData, shouldRetryOnError: false },
+  );
+}
+
+/** 票 05：已发布预测版本（列表默认最新在前；发布后由页面 mutate 刷新）。 */
+export function usePredictors() {
+  return useSWR<PredictorSummary[]>(predictorsKey, apiListPredictors, {
+    refreshInterval: 8000,
+    shouldRetryOnError: false,
+  });
+}
+
+/** 票 05：单个预测版本详情（标签定义、视角、阈值来源、锚点检查；不含向量）。 */
+export function usePredictor(id: string | null | undefined) {
+  return useSWR<PredictorDetail>(id ? predictorKey(id) : null, () => apiGetPredictor(id as string), {
+    shouldRetryOnError: false,
+  });
+}
+
+/** 票 05：测试历史（默认时间倒序；filter=all|incorrect|uncertain|unjudged）。 */
+export function useTestRecords(
+  filter: TestHistoryFilter = 'all',
+  predictorId?: string | null,
+) {
+  return useSWR<TestRecordView[]>(
+    testRecordsKey(filter, predictorId),
+    () => apiListTestRecords({ filter, predictorId: predictorId ?? undefined }),
+    { shouldRetryOnError: false },
   );
 }
 
