@@ -5,7 +5,7 @@
 
 本文件记录的是实际运行结果。夹具、查询文本和期望来自规格 Testing Decisions，不在业务代码中写死；本文件夹中的 `evidence.json`、下载的 JSONL 和截图来自该次运行。
 
-> **审阅修复后状态说明（ticket/07）**：本文件 §1–§11 的浏览器操作、截图与 UI 文案来自 **pre-review-fix** 提交（票 06 完成时，约 `b73f49a`），不是 ticket/07 修复后的浏览器复验。修复后：① 阈值不再称「已校准/非暂定」，所有 predictor 都是 `provisional=true`；能从训练内留一诊断算出数值时仅标 `source='training-loo-diagnostic'`、`validation.independent=false`，否则 `not-calibrated`，并且 UI 明确「训练内诊断（非独立验证）」。② 标签改用 `update-label` 按 ID 改名；子组新增 `update-subgroup-label`。③ 导入/预检/显式运行成员选择、逐行截断、协作式取消、row-contradiction 仅 warning 等新行为已由自动化测试覆盖。④ 真实本地 Qwen 的三个 opt-in API 烟雾已重跑并通过，实际数值见 §12；本文旧文中的「未校准」描述是指 pre-fix 的 `provisional=false` 已校准状态，现已失效，只作历史记录保留。修复后的浏览器 UI 未再次全流程人工复验。
+> **最终状态（ticket/08，2026-12-26）**：§13 记录了在 ticket/07 审阅修复后的代码（integration `db68190`）上重新走完的真实浏览器全流程（真实本地 Qwen 嵌入/UMAP/HDBSCAN，LLM 仅用 `/settings` 配置的本地 mock 命名）：上传 → 两视角 → 预检 → 运行 → LLM 草稿与人工确认 → 显式未归类 → 保护对 → 发布 → 三句留出测试 → 人工判定 → 刷新确认持久化 → 导出摘要/纠错池/审计，全部实际点击完成且结果符合规格；**`provisional=true`（暂定、训练内诊断，非独立验证）也已在 UI 中确认**。**§1–§11 的浏览器操作、截图与 UI 文案仍是 pre-review-fix 提交（票 06 完成时，约 `b73f49a`）的历史记录，不是最终行为描述；旧文中的「已校准/非暂定」表述只作历史记录保留。** ticket/07 修复摘要：① 阈值不再称「已校准/非暂定」，所有 predictor 都是 `provisional=true`；能从训练内留一诊断算出数值时仅标 `source='training-loo-diagnostic'`、`validation.independent=false`，否则 `not-calibrated`，并且 UI 明确「训练内诊断（非独立验证）」。② 标签改用 `update-label` 按 ID 改名；子组新增 `update-subgroup-label`。③ 导入/预检/显式运行成员选择、逐行截断、协作式取消、row-contradiction 仅 warning 等新行为已由自动化测试覆盖。④ 真实本地 Qwen 的三个 opt-in API 烟雾已重跑并通过，实际数值见 §12。修复后的浏览器 UI 已由 §13 完成全流程复验。
 
 ## 1. 环境、版本与启动方式
 
@@ -232,3 +232,68 @@ pnpm exec vitest run apps/web/tests/real-ml.smoke.test.ts apps/web/tests/real-pr
 - **real-acceptance**：`snap_b4ea8b71-1965-4a4b-ab69-50d89242d5ee` → `run_f44499fa-b451-4a88-b209-dbcca21d1ccd`；2 个簇（14 = 12 产品 + 2 其他；12 = 12 项目）、24 条训练、显式未归类 2 行。阈值 **0.730431 / 0.101904**，`provisional=true`、`source='training-loo-diagnostic'`、`independent=false`；诊断 24/24 top1（仅训练内诊断，不是泛化准确率）。产品留出句 `classified`：0.934086 / 第二 0.587648 / gap **0.346438**；项目留出句 `classified`：0.883730 / 第二 0.521692 / gap **0.362038**；天气句 `unknown`：0.413358 / 0.412208 / gap 0.00115。
 - **自动化**：`pnpm test` 24 个文件中 21 passed / 3 skipped；**88 passed / 3 skipped**（新增 `review-taxonomy.test.ts`、`run-membership.test.ts`、`runs-cancel.test.ts` 等）。`pnpm typecheck` 全部 workspace 通过；`pnpm build` 通过（见交付结果）。
 - **残留限制**：没有证据表明浏览器 UI 在本轮修复后被重新走完；本节只重跑 API 级真实 Qwen 烟雾。新的 UI 控件（预检/成员勾选、逐行截断、取消按钮、按 ID 改名、子组改标签、警告/阻断区分）由 TypeScript/构建与 Vitest 路由/服务测试验证，浏览器级交互复验仍需后续执行。
+
+> 上述「本轮」指 ticket/07 的 API 级复验范围；该残留限制已由 §13 的 ticket/08 post-review-fix 最终浏览器验收解除（2026-12-26，真实本地 Qwen）。
+
+## 13. ticket/08 post-review-fix 最终浏览器验收（2026-12-26，真实本地 Qwen，浏览器全流程）
+
+- **结论：通过**。在已包含 ticket/07 审阅修复的 integration 提交 `db6819001d3c5a76b2c31933c9f29376b383f047` 上，用真实浏览器（Playwright MCP）按正常界面从上传 `fixtures/acceptance.jsonl` 开始，完成导入 → 两视角权重 → 预检 → 真实本地 Qwen 嵌入/UMAP/HDBSCAN → LLM 建议草稿 → 人工接受 → 成员行显式未归类 → 保护对 → 发布 → `/test` 三条留出测试 → 人工判定 → 刷新确认持久化 → `/export` 摘要/纠错池/审计。两个目标留出句为 `classified` 且主标签正确，无关天气句为 `unknown`（可能不属于现有类别），预测版本为暂定（训练内诊断，非独立验证），保护约束生效。**浏览器流程未发现需要修复的新 UI 缺陷；本轮没有改动产品代码、夹具、查询文本或规格。**
+- **分支/基线**：worktree `D:\Github\数据打标\.worktrees\final-acceptance`，分支 `ticket/08-final-browser-acceptance`；验收开始时 HEAD 与本地 integration 分支 `integration/jsonl-labeling-workbench` 同为 `db6819001d3c5a76b2c31933c9f29376b383f047`（本轮只有 docs/evidence 变更；`pnpm install --frozen-lockfile` 后未改代码）。
+- **环境**：Node v26.7.0、pnpm 12.4.2、Next 16.5.3（`pnpm build` 后 `pnpm start`，http://127.0.0.1:3084）；Python 3.12.10、torch 2.11.0+cu128、sentence-transformers 6.3.0、umap-learn 0.6.1、scikit-learn 1.10.0、numpy 2.5.5；CUDA / bfloat16 / NVIDIA GeForce RTX 2050 4 GiB；模型 `Qwen/Qwen3-Embedding-0.6B` 本地文件（1024 维，权重 SHA-256 `0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd`）；计算服务 127.0.0.1:8765（`/health` ok、`cuda.available=true`、`problems=[]`）；数据目录为全新 ignored 的 `data/final-acceptance-20261226/`；LLM mock 127.0.0.1:8790。
+- **LLM**：仅在 `/settings` 正常界面配置 Base URL `http://127.0.0.1:8790/v1`、模型名 `acceptance-mock-llm`、API Key 留空，保存后显示「已配置」；命名建议由 `scripts/acceptance-llm-mock.mjs` 返回。嵌入、UMAP、HDBSCAN 与 `/test` 在线预测均为真实本地 Qwen，未用假嵌入。
+
+### 13.1 实际浏览器步骤与观察
+
+1. **上传与校验**：`/` 用文件选择器上传夹具（业务 ID 字段填 `id`）→ 校验通过；总行数 **26**、有效 **26**、无效 **0**、重复业务 ID **0**、发现字段 **6**、记录级提示 **0**。快照 **`snap_85f93354-d1b9-4faa-9b19-f57749b5fe0d`**（截图 `01-import-validation.png`）。
+2. **运行配置与预检**：`/runs` 选该快照。视角 1「内容视角」= `content`、权重 **1**；视角 2「文档形态视角」先移除默认 `title`，改用 `docType`，权重从默认 0.5 改为 **1**。GPU/CUDA/bfloat16 默认，批量 4，每视角最大字符 1200。**预检：预检标记 0 行，本次将参与 26 行**（无需逐行选择；`membership.excludedLineNumbers=[]`）；两视角均缺失 0/26、截断 0。UMAP `n_neighbors=15 / min_dist=0.1 / n_components=10 / metric=cosine / seed=42`；HDBSCAN `min_cluster_size=4 / min_samples=2 / eom / epsilon=0 / allow_single_cluster=false`；2D 展示 UMAP 15 / 0.15 / cosine（仅展示）（截图 `02-run-config.png`）。
+3. **真实本地 Qwen 运行结果**：`/runs/run_5772e79e-a1e2-4ff9-89bc-288bf33d9904` 状态 `completed`、revision 28；4 阶段均完成且 `cacheHit=false`：embed **21,812 ms**、reduce **4,635 ms**、cluster **270 ms**、visualize **66 ms**。参与 26，**候选簇 2、噪声 0**，合并向量 2048 维（1024×2 视角），0 条字符/token 截断。**簇 0 = 14 条（平均成员强度 91%）= 12 条产品资料 + 第 25/26 行两条「其他」；簇 1 = 12 条（100%）= 12 条项目开发**。两目标类未被合并，本次不需要种子拆分（截图 `03-run-completed.png`）。
+4. **LLM 草稿与人工确认**：在 `/settings` 保存配置后重新打开运行页。簇 0 点「请求 LLM 建议」→ 草稿「**支付产品资料**」（高置信、看起来较集中）→ 填复核备注并点「接受建议」；簇 1 点「请求 LLM 建议」→ 草稿「**支付项目开发**」（高置信、看起来较集中）→ 点「接受建议」。两簇均 `acceptedSource='suggestion'`，为两个不同的已确认标签（各 12 条）；本轮直接接受草稿，未编辑定义（与 §3 pre-fix 的「编辑定义后接受」不同，不影响验收；截图 `05-suggestion-cluster0-draft.png`）。
+5. **显式未归类**：簇 0 展开「行级覆写…」，对成员行 **25**、**26** 分别选「显式未归类（labelId = null）」并填备注「验收：无关文本，显式未归类（不进入支付标签训练）」→「应用行级覆写」。面板显示「已覆写 2 条」，两行均为显式未归类；发布区「已确认 24 行」。训练集 = 12 产品 + 12 项目（截图 `06-member-overrides.png`）。
+6. **保护对**：标签 A = 支付产品资料（锚点行 2）、标签 B = 支付项目开发（锚点行 16），备注「验收：支付产品资料 × 支付项目开发 不可合并（锚点行 2 / 行 16）」→「建立保护对」。页面显示 **「保护约束已生效」**：「1 个保护对当前没有冲突（已确认 2 个标签 / 24 行）」；`blocking=false`、`conflicts=[]`，pair `pair_4bdf4b91-53bd-4a92-9851-34df0536499d`（截图 `07-protection-active.png`）。
+7. **发布预测版本**：点「发布预测版本」→ **`pred_a7678cc7-51e4-417f-b79a-c0a946912251`**，2 个标签 / 24 条确认样本，`cosine-nearest-neighbor-v1`。UI 明确显示 **「暂定（训练内诊断，非独立验证；需人工确认）」**——这是修复后的预期正确状态。阈值 `acceptThreshold=0.730431`、`minGap=0.101904`，`provisional=true`、`source='training-loo-diagnostic'`、`validation={method:'leave-one-out', independent:false, evaluatedCount:24, correctTop1Count:24, accuracy:1, separability:1}`（训练内留一诊断，不是泛化准确率）。锚点自检通过：行 2 → 支付产品资料 `classified` 0.925903 / gap 0.315050；行 16 → 支付项目开发 `classified` 0.840928 / gap 0.230075（截图 `08-predictor-published.png`）。
+8. **测试结果页**：从发布成功链接进入 `/test?predictor=pred_a7678cc7-51e4-417f-b79a-c0a946912251`。版本摘要：「2 个标签 / 24 条确认训练样本 / 暂定 · 训练内诊断（非独立验证） / 1 对受保护标签」；必需字段动态显示 `content`（正文）与 `docType`；接受阈值 0.730、最小间隔 0.102、阈值来源「训练内留一诊断（非独立验证）24/24 条 top1 命中」。逐条在正常表单输入并点「预测」，三条规格查询与一条额外误填查询的实际结果见 §13.2。
+9. **人工判定 / 反馈**：产品句点「正确」并填备注「验收：留出产品句已分类且主标签正确，证据来自支付产品资料。」；项目句点「正确」并填备注「验收：留出项目句已分类且主标签正确，证据来自支付项目开发。」；天气句点「可能属于新类别」，新类别填 `天气资讯`，备注「验收：无关天气句，更像天气资讯，不属于支付产品或项目开发。」；额外误填句点「标签不对」→ 选已有标签 `支付产品资料`，备注「验收：故意把 docType 误填为「项目开发」，正文实际是支付产品资料，主标签应为支付产品资料。」。保存后显示判定已记录、不可改写。
+10. **刷新持久化**：`/test?predictor=…` 整页刷新后，测试历史仍 **4 条**（时间倒序），状态/主标签/分数/gap/备注/判定均在；「人工判错」筛选 **2 条**（误填句 `标签不对 → 支付产品资料` + 天气句 `可能属于新类别 → 天气资讯`）；「不确定结果」筛选 **2 条**（天气 `unknown` + 误填 `ambiguous`）；「全部」4 条（截图 `12-history-after-reload.png`）。
+11. **导出 / 纠错池 / 审计**：`/export?run=run_5772e79e…` 摘要：来源 26、人工确认 24、仅建议 0、未标注 2、噪声 0；`支付产品资料 · 12 条`、`支付项目开发 · 12 条`；runRevision 28；导出 29,920 字节、SHA-256 `7c6ea715c6f3f2539ee12de47c9312a425d4c279fc72abd6154af9b959b4a862`。核对同源导出的文件：26 行，`originalPreserved=true`，第 25/26 行 `labelStatus='unlabeled'`、`labelId=null`、`explicitlyUnclassified=true`、`labelSource='override'`、`clusterId=0`；其余 1–12 行 confirmed / 支付产品资料 / 簇 0，13–24 行 confirmed / 支付项目开发 / 簇 1（文件 `docs/acceptance-evidence-final/acceptance-export.jsonl`）。独立纠错池 **2 条 pending**：`cor_340990bc-9eff-403d-b22a-7551a54ec258`（wrong-label → 支付产品资料，测试记录 `tr_71edda5a-ebf5-4610-8e0d-efc2821c66c5`）、`cor_a1f22b46-5415-4275-a3d2-f7180124f5c9`（new-category → 天气资讯，测试记录 `tr_d9ec2422-10a2-41b4-9400-28f357c6a814`）。统一审计 **共 25 条**：review 13、settings 1、publish 1、test 4、feedback 4、correction 2（截图 `13-export-summary.png`、`14-corrections-pool.png`、`15-audit-log.png`）。
+
+### 13.2 三条留出查询与额外误填查询的实际结果
+
+预测版本冻结阈值（全部 `provisional=true`）：`acceptThreshold = 0.730431`，`minGap = 0.101904`，来源 `training-loo-diagnostic`（训练内留一诊断，非独立验证）。
+
+| 查询 | 实际输入字段（`content`；`docType`） | 测试记录 | UI 状态 / 状态值 | 候选（匹配分） | gap | 证据（标签 / 行 / 相似度） |
+|---|---|---|---|---|---|---|
+| 产品留出句 | `本文档介绍支付产品的功能、费率、适用场景和开通使用步骤。`；`产品资料` | `tr_c386bcc2-7054-49a0-ae8e-b0c01ea47ebe` | **已分类 / `classified`**（暂定 · 需人工确认） | **支付产品资料 0.934086**；支付项目开发 0.587648 | **0.346438** | 支付产品资料 行 12 / 0.934086；行 8 / 0.892969；行 2 / 0.890365 |
+| 项目留出句 | `本项目开发方案包含需求分析、接口联调、开发排期、里程碑、测试验收和上线实施。`；`项目开发` | `tr_faf55e07-6bbc-48e0-b289-d2639cfe6a8f` | **已分类 / `classified`**（暂定 · 需人工确认） | **支付项目开发 0.883730**；支付产品资料 0.521692 | **0.362038** | 支付项目开发 行 13 / 0.883730；行 14 / 0.881241；行 23 / 0.861880 |
+| 无关天气句 | `今天上海天气晴朗，最高气温二十六度。`；`其他` | `tr_d9ec2422-10a2-41b4-9400-28f357c6a814` | **可能不属于现有类别 / `unknown`**（暂定 · 需人工确认） | 支付项目开发 0.413358；支付产品资料 0.412208 | **0.001150** | 支付项目开发 行 18 / 0.413358；支付产品资料 行 12 / 0.412208；行 8 / 0.409638 |
+| 额外误填（故意把 `docType` 填错） | 产品留出句正文；`项目开发` | `tr_71edda5a-ebf5-4610-8e0d-efc2821c66c5` | **多个标签接近，待确认 / `ambiguous`**（暂定 · 需人工确认） | 支付项目开发 0.781231；支付产品资料 0.741073 | **0.040158** | 支付项目开发 行 16 / 0.781231；行 24 / 0.763497；行 17 / 0.761845 |
+
+- **产品句**：top1 支付产品资料 `0.934086 ≥ 0.730431` 且 gap `0.346438 ≥ 0.101904` → `classified`；证据 3 条全部来自支付产品资料。已人工判定「正确」。
+- **项目句**：top1 支付项目开发 `0.883730 ≥ 0.730431` 且 gap `0.362038 ≥ 0.101904` → `classified`；证据 3 条全部来自支付项目开发。已人工判定「正确」。
+- **天气句**：最高分 `0.413358 < 0.730431` → `unknown`（**可能不属于现有类别**），并显示「易混标签对：支付产品资料 × 支付项目开发」警告（前两名仅差 `0.001150 < 0.101904`）。它**没有**被归入任一支付标签；UI 同时标注「暂定 · 需人工确认」。已人工判定「可能属于新类别 → 天气资讯」，进入纠错池。
+- **额外误填句**：top1 `0.781231 ≥ 0.730431` 但 gap `0.040158 < 0.101904` → `ambiguous`，并有易混对警告；该句子仅用于验证「标签不对 → 已有标签」纠错路径，没有修改三条规格查询的输入/结果。已人工判定「标签不对 → 支付产品资料」，进入纠错池。
+
+### 13.3 证据文件（`docs/acceptance-evidence-final/`）
+
+- `01-import-validation.png`、`02-run-config.png`、`03-run-completed.png`、`04-settings-saved.png`、`05-suggestion-cluster0-draft.png`、`06-member-overrides.png`、`07-protection-active.png`、`08-predictor-published.png`：导入校验、运行配置/预检、运行完成、LLM 设置、草稿、显式未归类、保护约束、发布状态。
+- `09-test-product-classified.png`、`09b-test-product-evidence-feedback.png`：产品留出句的状态/候选与 gap/证据/判定；`10-test-project-classified.png`、`10b-test-project-evidence-feedback.png`：项目留出句；`11-test-weather-unknown.png`、`11b-test-weather-status.png`：天气句的易混对警告/候选与状态；`11c-test-misfill-ambiguous.png`：额外误填句。
+- `12-history-after-reload.png`：刷新后历史与判定；`13-export-summary.png`、`14-corrections-pool.png`、`15-audit-log.png`：导出摘要、纠错池、统一审计。
+- `acceptance-export.jsonl`：本次实际导出字节（26 行，29,920 字节，SHA-256 `7c6ea715…b4a862`，`originalPreserved=true`）。
+- `evidence.json`：本次浏览器验收的机器可读实际状态（快照/运行/配置/簇组成/复核与保护/预测版本/四条测试记录/纠错/审计计数/导出核对/截图清单）；不含 API Key。
+- 原始 Playwright 截图位于允许根 `C:\Users\Zlei1\.dsh\profiles\desktop\.playwright-mcp\final-acceptance\`，已原样复制到本目录；完整数据目录 `data/final-acceptance-20261226/` 被 `.gitignore` 忽略、未提交（不提交缓存向量等大文件）。页面显示 SHA-256 与同源导出 API 取回字节的 SHA-256 一致；本轮没有通过浏览器下载按钮另存文件（导出核对使用页面显示与同源 API 字节）。
+
+### 13.4 偏差与限制
+
+- 本轮没有触发预检标记/显式成员选择分支：夹具在当前两视角下 0 条标记，页面显示 26 行全部参与；相关分支继续由自动化测试覆盖。
+- 两目标类已分开（14/12），因此未走种子拆分；保护对与锚点检查实际生效。
+- 直接接受了两条 LLM 草稿（未编辑定义）以聚焦修复后的验收路径；草稿的来源仍是 `/settings` 配置的确定性 mock，不是真实 LLM。
+- 预测版本是**暂定**、阈值仅来自训练内留一诊断（`validation.independent=false`），不是独立验证；UI 已在版本摘要、结果区、历史与审计中明确提示。所有三条规格查询均带「暂定 · 需人工确认」，并已人工判定。
+
+### 13.5 本轮最终检查（docs/evidence 变更后）
+
+| 命令 | 结果 |
+|---|---|
+| `pnpm test` | **21 个文件通过 / 3 个默认跳过的 opt-in 真实 Qwen 烟雾文件（共 24）**；**88 passed / 3 skipped（共 91 个测试）**；退出码 0 |
+| `pnpm typecheck` | 全部 workspace 项目通过；退出码 0 |
+| `pnpm build` | Next 生产构建成功（`/`、`/runs`、`/runs/[id]`、`/test`、`/export`、`/settings` 与 API 路由）；退出码 0 |
+
+本轮浏览器验收运行的代码即 `db68190`，上述检查完成后未再修改产品代码。服务、端口（3084/8765/8790）与后台任务在验收结束时停止；`data/final-acceptance-20261226/` 的完整状态与日志保留在本地但被 git 忽略。

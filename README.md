@@ -4,7 +4,7 @@
 
 整条链路只在这台电脑上运行：浏览器只访问 Next.js 的同源 `/api/*`；Qwen 嵌入、UMAP、HDBSCAN、种子拆分与轻量分类器由只监听 `127.0.0.1` 的 Python 计算服务完成；数据快照、运行、复核、预测版本、测试历史和审计都保存在本机文件系统。
 
-> 真实浏览器端到端验收（2026-12-26，真实本地 Qwen）的证据、数值与截图索引见 [docs/e2e-acceptance.md](docs/e2e-acceptance.md)。该浏览器证据来自 pre-review-fix 版本；ticket/07 修复后的真实 Qwen API 复验与限制说明见同文档 §12（修复后未再次全流程人工浏览器复验）。
+> 真实浏览器端到端验收（2026-12-26，真实本地 Qwen）的证据、数值与截图索引见 [docs/e2e-acceptance.md](docs/e2e-acceptance.md)。**§13 是 ticket/08 的 post-review-fix 最终浏览器验收**（基于 integration `db68190`）：真实浏览器从上传走到发布及 `/test` 结果页，三条留出查询实际命中预期，预测版本显示「暂定 · 训练内诊断（非独立验证）」；§1–§11 是 pre-review-fix 历史证据，§12 是 ticket/07 修复后的真实 Qwen API 级复验。
 
 ## 页面与能力
 
@@ -257,13 +257,14 @@ pnpm exec vitest run apps/web/tests/real-predictor.smoke.test.ts   # 真实 Qwen
 pnpm exec vitest run apps/web/tests/real-acceptance.smoke.test.ts  # 票 06 验收夹具（26 条）的 API 级烟雾
 ```
 
-`real-acceptance.smoke.test.ts` 用隔离临时数据目录、真实 Qwen 复跑 `fixtures/acceptance.jsonl`：内容视角×1 + `docType` 视角×1、seed 42、HDBSCAN 4/2；断言 2 个簇（12 产品 + 2 无关 / 12 项目）、显式未归类 2 条无关行、24 条训练样本、保护对无冲突、两留出句 `classified` 且标签正确、无关句 `ambiguous`/`unknown`。pre-review-fix 实测（日 2026-12-26，与旧浏览器验收一致）阈值 0.730431 / 0.101904、产品 0.934086、项目 0.883730、天气 0.413358（`unknown`）。**ticket/07 审阅修复后复跑**：2 个簇 14/12、24 条训练、阈值仍为 0.730431 / 0.101904 但 `provisional=true`、`source='training-loo-diagnostic'`、`validation.independent=false`；产品 0.934086（gap 0.346438，classified）、项目 0.883730（gap 0.362038，classified）、天气 0.413358 / 0.412208（gap 0.00115，unknown）。三个真实 Qwen smoke 均通过，详见 [docs/e2e-acceptance.md](docs/e2e-acceptance.md) §12；修复后没有再次跑完整浏览器流程。
+`real-acceptance.smoke.test.ts` 用隔离临时数据目录、真实 Qwen 复跑 `fixtures/acceptance.jsonl`：内容视角×1 + `docType` 视角×1、seed 42、HDBSCAN 4/2；断言 2 个簇（12 产品 + 2 无关 / 12 项目）、显式未归类 2 条无关行、24 条训练样本、保护对无冲突、两留出句 `classified` 且标签正确、无关句 `ambiguous`/`unknown`。pre-review-fix 实测（日 2026-12-26，与旧浏览器验收一致）阈值 0.730431 / 0.101904、产品 0.934086、项目 0.883730、天气 0.413358（`unknown`）。**ticket/07 审阅修复后复跑**：2 个簇 14/12、24 条训练、阈值仍为 0.730431 / 0.101904 但 `provisional=true`、`source='training-loo-diagnostic'`、`validation.independent=false`；产品 0.934086（gap 0.346438，classified）、项目 0.883730（gap 0.362038，classified）、天气 0.413358 / 0.412208（gap 0.00115，unknown）。三个真实 Qwen smoke 均通过，详见 [docs/e2e-acceptance.md](docs/e2e-acceptance.md) §12；**ticket/08 已在修复后的代码上用真实浏览器完成全流程最终验收（同文档 §13）**，三句留出查询的实际浏览器结果与上述 API 复验一致，预测版本为暂定（训练内诊断，非独立验证）。
 
 ### 真实浏览器验收
 
 - 固定夹具：[fixtures/acceptance.jsonl](fixtures/acceptance.jsonl)（26 条合成 JSONL：12 条「支付产品资料」、12 条「支付项目开发」、2 条无关文本；字段 `id/title/docType/content/meta`，无隐私）。
 - **验收文档**：[docs/e2e-acceptance.md](docs/e2e-acceptance.md) 记录 2026-12-26 的模型/运行时/数据快照/运行/预测版本、逐条观察到的状态/匹配分/gap/证据/阈值、判定与纠错、导出校验与审计、验收中发现并修复的界面缺口，以及截图/导出证据路径。
 - 截图与导出证据在 `docs/acceptance-evidence/`；该次数据目录（含完整状态）在 `data/acceptance-20261226/`（已被忽略，不提交）。
+- **审阅修复后的最终浏览器验收（ticket/08，2026-12-26）**：见 [docs/e2e-acceptance.md](docs/e2e-acceptance.md) §13；19 张截图、`acceptance-export.jsonl` 与 `evidence.json` 在 `docs/acceptance-evidence-final/`，数据目录为被忽略的 `data/final-acceptance-20261226/`。
 - 自动化测试用 `isolateDataDir()` 把 `LABELING_DATA_DIR` 指向临时目录，不触碰真实数据；浏览器验收用独立目录。
 
 ## 常见错误与排查
@@ -303,10 +304,11 @@ pnpm exec vitest run apps/web/tests/real-acceptance.smoke.test.ts  # 票 06 验�
 
 ## 文档索引
 
-- [docs/e2e-acceptance.md](docs/e2e-acceptance.md) — 票 06 真实浏览器验收证据（日期、模型、夹具、步骤、实际数值、截图、修复）。
+- [docs/e2e-acceptance.md](docs/e2e-acceptance.md) — 票 06 真实浏览器验收证据（pre-review-fix 历史）、ticket/07 修复后的 API 复验（§12）与 ticket/08 post-review-fix 最终浏览器验收（§13，当前结果）。
 - [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md) — 本地 Qwen3-Embedding-0.6B 环境与性能调研（2026-12-25，RTX 2050 4 GiB 实测，保留原文）。基准脚本 `benchmark_embedding.py` 与 `benchmark_results.json` / `benchmark_cpu_short.json` 保持原样。
 - [docs/ml-service.md](docs/ml-service.md) — 计算服务协议、运行配置/制品/缓存/重试与真实烟雾。
 - [docs/labeling-review.md](docs/labeling-review.md) — 复核状态形状、抽样、LLM 请求与解析、标签/覆写/拆分/保护对/门禁的 API 与语义。
 - [docs/predictor-test.md](docs/predictor-test.md) — 不可变预测版本、发布门禁、阈值校准、在线预测、测试记录/判定/纠错池与 `/test` 页面。
 - `fixtures/acceptance.jsonl` — 票 06 固定验收夹具（合成数据，无隐私）。
-- `docs/acceptance-evidence/` — 验收截图、下载的标注 JSONL 与摘要快照。
+- `docs/acceptance-evidence/` — 票 06 pre-review-fix 验收截图、下载的标注 JSONL 与摘要快照。
+- `docs/acceptance-evidence-final/` — ticket/08 post-review-fix 最终浏览器验收截图（19 张）、下载的标注 JSONL 与 `evidence.json`。
