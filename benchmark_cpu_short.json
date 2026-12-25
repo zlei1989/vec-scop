@@ -1,0 +1,188 @@
+{
+  "timestamp_utc": "2026-12-25T14:26:38.985244+00:00",
+  "command": "benchmark_embedding.py --device cpu --dtype float32 --suite short --out benchmark_cpu_short.json --repeats 2 --small-repeats 5",
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "torch": "2.11.0+cu128",
+    "torch_cuda": "12.8",
+    "transformers": "5.27.1",
+    "sentence_transformers": "6.3.0",
+    "huggingface_hub": "2.8.0",
+    "cpu_count_logical": 16,
+    "ram_gib": 15.732
+  },
+  "model_dir": "D:\\Github\\数据打标\\models\\Qwen3-Embedding-0.6B",
+  "device_info": {
+    "device_string": "cpu",
+    "dtype": "torch.float32",
+    "param_count": 595776512,
+    "max_seq_length": 32768,
+    "tokenizer_default_max_seq_length": 32768,
+    "load_seconds": 3.285,
+    "rss_gib": 2.992
+  },
+  "memory_baseline": null,
+  "sanity": {
+    "query": "Which planet is known as the Red Planet?",
+    "documents": [
+      "Jupiter is the largest planet in our solar system.",
+      "Mars gets its reddish color from iron minerals in its soil.",
+      "Photosynthesis lets plants turn sunlight into energy."
+    ],
+    "similarities": [
+      0.4356,
+      0.6103,
+      0.1893
+    ],
+    "top_index": 1,
+    "top_document": "Mars gets its reddish color from iron minerals in its soil.",
+    "top_similarity": 0.6103,
+    "query_shape": [
+      1024
+    ],
+    "documents_shape": [
+      3,
+      1024
+    ],
+    "query_norm": 1.0,
+    "doc_norm_min": 1.0,
+    "doc_norm_max": 1.0,
+    "passed": true
+  },
+  "query_latency": {
+    "label": "query_prompt",
+    "status": "ok",
+    "batch_size": 1,
+    "num_texts": 1,
+    "repeats": 5,
+    "times_s": [
+      0.146,
+      0.1416,
+      0.1531,
+      0.1443,
+      0.1487
+    ],
+    "median_s": 0.146,
+    "min_s": 0.1416,
+    "max_s": 0.1531,
+    "texts_per_s": 6.85,
+    "prompt_tokens_without_instruction": 9,
+    "median_ms": 146.0
+  },
+  "short_batch_sweep": [
+    {
+      "label": "short_batch_1",
+      "status": "ok",
+      "batch_size": 1,
+      "num_texts": 128,
+      "repeats": 2,
+      "times_s": [
+        13.152,
+        12.2872
+      ],
+      "median_s": 12.7196,
+      "min_s": 12.2872,
+      "max_s": 13.152,
+      "texts_per_s": 10.06,
+      "avg_tokens_per_text": 10.9,
+      "total_tokens": 1400,
+      "tokens_per_s": 110.1
+    },
+    {
+      "label": "short_batch_4",
+      "status": "ok",
+      "batch_size": 4,
+      "num_texts": 128,
+      "repeats": 2,
+      "times_s": [
+        7.9751,
+        7.9514
+      ],
+      "median_s": 7.9633,
+      "min_s": 7.9514,
+      "max_s": 7.9751,
+      "texts_per_s": 16.07,
+      "avg_tokens_per_text": 10.9,
+      "total_tokens": 1400,
+      "tokens_per_s": 175.8
+    },
+    {
+      "label": "short_batch_8",
+      "status": "ok",
+      "batch_size": 8,
+      "num_texts": 128,
+      "repeats": 2,
+      "times_s": [
+        6.7785,
+        6.8193
+      ],
+      "median_s": 6.7989,
+      "min_s": 6.7785,
+      "max_s": 6.8193,
+      "texts_per_s": 18.83,
+      "avg_tokens_per_text": 10.9,
+      "total_tokens": 1400,
+      "tokens_per_s": 205.9
+    },
+    {
+      "label": "short_batch_16",
+      "status": "ok",
+      "batch_size": 16,
+      "num_texts": 128,
+      "repeats": 2,
+      "times_s": [
+        6.7059,
+        6.8179
+      ],
+      "median_s": 6.7619,
+      "min_s": 6.7059,
+      "max_s": 6.8179,
+      "texts_per_s": 18.93,
+      "avg_tokens_per_text": 10.9,
+      "total_tokens": 1400,
+      "tokens_per_s": 207.0
+    },
+    {
+      "label": "short_batch_32",
+      "status": "ok",
+      "batch_size": 32,
+      "num_texts": 128,
+      "repeats": 2,
+      "times_s": [
+        5.5125,
+        5.4902
+      ],
+      "median_s": 5.5013,
+      "min_s": 5.4902,
+      "max_s": 5.5125,
+      "texts_per_s": 23.27,
+      "avg_tokens_per_text": 10.9,
+      "total_tokens": 1400,
+      "tokens_per_s": 254.5
+    },
+    {
+      "label": "short_batch_64",
+      "status": "ok",
+      "batch_size": 64,
+      "num_texts": 128,
+      "repeats": 2,
+      "times_s": [
+        5.9709,
+        6.0663
+      ],
+      "median_s": 6.0186,
+      "min_s": 5.9709,
+      "max_s": 6.0663,
+      "texts_per_s": 21.27,
+      "avg_tokens_per_text": 10.9,
+      "total_tokens": 1400,
+      "tokens_per_s": 232.6
+    }
+  ],
+  "length_sweep": [],
+  "batch512_sweep": [],
+  "errors": [],
+  "memory_after": null,
+  "finished_at_utc": "2026-12-25T14:29:03.684988+00:00"
+}
