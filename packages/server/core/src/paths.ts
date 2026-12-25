@@ -60,6 +60,44 @@ export function getRunFile(id: string, dataDir = getDataDir()): string {
   return join(getRunDir(id, dataDir), 'run.json');
 }
 
+/** 票 05：不可变预测版本、测试记录、人工判定与独立纠错池（每项一个 JSON 文件）。 */
+export function getPredictorsDir(dataDir = getDataDir()): string {
+  return join(dataDir, 'predictors');
+}
+
+export function getPredictorFile(id: string, dataDir = getDataDir()): string {
+  if (!/^pred_[a-zA-Z0-9-]+$/.test(id)) throw new Error('非法的预测版本 ID');
+  return join(getPredictorsDir(dataDir), `${id}.json`);
+}
+
+export function getTestRecordsDir(dataDir = getDataDir()): string {
+  return join(dataDir, 'test-records');
+}
+
+export function getTestRecordFile(id: string, dataDir = getDataDir()): string {
+  if (!/^tr_[a-zA-Z0-9-]+$/.test(id)) throw new Error('非法的测试记录 ID');
+  return join(getTestRecordsDir(dataDir), `${id}.json`);
+}
+
+export function getTestJudgementsDir(dataDir = getDataDir()): string {
+  return join(dataDir, 'test-judgements');
+}
+
+/** 每条测试记录至多一条不可变人工判定，按测试记录 ID 存放。 */
+export function getTestJudgementFile(testRecordId: string, dataDir = getDataDir()): string {
+  if (!/^tr_[a-zA-Z0-9-]+$/.test(testRecordId)) throw new Error('非法的测试记录 ID');
+  return join(getTestJudgementsDir(dataDir), `${testRecordId}.json`);
+}
+
+export function getCorrectionsDir(dataDir = getDataDir()): string {
+  return join(dataDir, 'corrections');
+}
+
+export function getCorrectionFile(id: string, dataDir = getDataDir()): string {
+  if (!/^cor_[a-zA-Z0-9-]+$/.test(id)) throw new Error('非法的纠错条目 ID');
+  return join(getCorrectionsDir(dataDir), `${id}.json`);
+}
+
 /** 内容寻址缓存：data/cache/<制品类型>/<cacheKey>.json。 */
 export function getCacheDir(dataDir = getDataDir()): string {
   return join(dataDir, 'cache');

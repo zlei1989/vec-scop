@@ -3,13 +3,18 @@ export * from './snapshots';
 export * from './settings';
 export * from './runs';
 export * from './review';
+export * from './predictors';
 export {
   buildViewText,
   cacheKeyOf,
+  calibrateThresholds,
   canonicalJson,
+  checkAnchorPredictions,
+  classifyVector,
   clusteringCacheKey,
   combineWeightedVectors,
   combinedEmbeddingCacheKey,
+  cosineSimilarity,
   discoverFields,
   formatFieldValue,
   getFieldText,
@@ -19,9 +24,19 @@ export {
   normalizeVector,
   readFieldPath,
   reductionCacheKey,
+  roundScore,
   sha256Hex,
   snapshotContentDigest,
   viewEmbeddingCacheKey,
   visualizationCacheKey,
+} from '@workbench/core';
+export type {
+  CalibrateThresholdsInput,
+  CalibrationResult,
+  CheckAnchorPredictionsInput,
+  ClassifierLabel,
+  ClassifierSample,
+  ClassifyVectorInput,
+  VectorClassification,
 } from '@workbench/core';
 export type { BuiltViewText, UmapParams, WeightedViewVectors } from '@workbench/core';

@@ -5,6 +5,7 @@ import { z } from 'zod';
 export * from './ml';
 export * from './runs';
 export * from './review';
+export * from './predictors';
 
 export const JsonObjectSchema = z.record(z.string(), z.unknown());
 export type JsonObject = z.infer<typeof JsonObjectSchema>;

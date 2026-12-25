@@ -62,6 +62,7 @@ import {
   formatProbability,
   type UiBadgeTone,
 } from '../_lib/run-ui';
+import { PredictorPublishPanel } from './predictor-publish-panel';
 
 const REASON_LABELS: Record<SampleReason, { label: string; tone: UiBadgeTone }> = {
   random: { label: '随机', tone: 'neutral' },
@@ -2480,6 +2481,7 @@ export function RunReview({
             actionError={actionError}
             onAction={perform}
           />
+          <PredictorPublishPanel runId={run.id} review={review} />
           <AuditTrail events={review.audit} />
         </>
       ) : null}

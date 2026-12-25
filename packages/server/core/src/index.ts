@@ -8,3 +8,5 @@ export * from './runs';
 export * from './reviews';
 export * from './run-utils';
 export * from './ml-client';
+export * from './predictor-math';
+export * from './predictor-store';
