@@ -1,6 +1,6 @@
 # 01 — 工程骨架、JSONL 导入与设置
 
-Status: ready-for-agent
+Status: completed
 
 ## Outcome
 
@@ -33,3 +33,8 @@ Status: ready-for-agent
 ## Handoff
 
 请在进度说明中列出最终公共 API、数据目录结构与共享类型的位置，供 02–06 票读取。不要实现聚类、大模型命名、拆簇或预测；那些属于后续票。
+
+## Resolution
+
+- Merged `ticket/01-foundation` (393c3c5fd912ed061a1b239103756bac29763022) into `integration/jsonl-labeling-workbench` with merge commit `27762ef08a66d0c1ad30f8872dbf42fa55010fb0`. No conflicts.
+- Verified on integration with pnpm 12.4.2: `pnpm test` (4 files, 10 tests passed), `pnpm typecheck` (all packages), `pnpm build` (Next.js 16.5.3 production build succeeded).
