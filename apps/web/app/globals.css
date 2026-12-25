@@ -1,0 +1,138 @@
+@import 'tailwindcss';
+/* 共享 UI 包在 apps/web 之外，需显式注册，否则组件类名不会生成 */
+@source '../../../packages/client/ui/src';
+
+:root {
+  --background: #f2f5f1;
+  --surface: #ffffff;
+  --foreground: #17211b;
+  --muted-foreground: #56655c;
+  --border: #d7dfd8;
+  --border-subtle: #e6ece6;
+  --primary: #1d5c43;
+  --primary-hover: #174c37;
+  --primary-foreground: #f7fbf8;
+  --primary-soft: #e7f0ea;
+  --warning: #95520a;
+  --warning-soft: #fcf2e0;
+  --danger: #a52a20;
+  --danger-soft: #fbeceb;
+  --success: #1c6a47;
+  --success-soft: #e6f2eb;
+  --info: #1d5a85;
+  --info-soft: #e8f1f8;
+  --ring: #2a7a58;
+  --app-font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --app-font-mono:
+    ui-monospace, SFMono-Regular, 'Cascadia Mono', 'Cascadia Code', Consolas, 'Liberation Mono',
+    Menlo, monospace;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-ring: var(--ring);
+  --font-sans: var(--app-font-sans);
+  --font-mono: var(--app-font-mono);
+}
+
+@layer base {
+  html {
+    height: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--app-font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  ::selection {
+    background: #cfe2d6;
+    color: #102018;
+  }
+
+  input,
+  textarea {
+    caret-color: var(--primary);
+  }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--app-font-mono);
+  }
+
+  input[type='number'] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  * {
+    scrollbar-color: #c3cec5 transparent;
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+    background-color: #c3cec5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
