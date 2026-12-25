@@ -2,7 +2,7 @@
 
 Blocked by: 01
 
-Status: ready-for-agent
+Status: completed
 
 ## Outcome
 
@@ -28,3 +28,8 @@ Status: ready-for-agent
 ## Out of Scope / Handoff
 
 不做抽样、LLM 命名、标签复核、拆分、保护对、发布预测或测试页业务。请记录计算服务协议、运行数据形状、组合向量公式和重试语义，供 03–05 票使用。合并前把 integration 分支最新提交合入自己的分支。
+
+## Resolution
+
+- Merged `ticket/02-local-clustering` (e4f9c132089b9477cbcdb8f22a590e9a6954ce24) into `integration/jsonl-labeling-workbench` with merge commit `7e161036b5d779bc5b1652c509ef338fc9998933`. No conflicts.
+- Verified on integration with pnpm 12.4.2: `pnpm install --frozen-lockfile` (already up to date), `pnpm test` (8 files passed, 1 skipped; 26 tests passed, 1 skipped — the real-Qwen smoke test is opt-in and was not run), `pnpm typecheck` (all packages), `pnpm build` (Next.js 16.5.3 production build succeeded).
