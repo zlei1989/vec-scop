@@ -4,7 +4,7 @@
 
 > 票 06 已补齐标注导出、统一审计与独立纠错池页面，并完成真实浏览器验收。最终使用说明见 [README](../README.md)，本次验收记录见 [docs/e2e-acceptance.md](e2e-acceptance.md)。下文 §10 是票 05 结束时的交接记录（保留为历史）。
 
-> **审阅修复更新（ticket/07）**：原实现在训练样本上做 LOO 并把阈值称为已校准（`source='loo-validation'`、`provisional=false`），这不是独立验证。现在所有 predictor 的 `provisional` 恒为 `true`；能算出数值时仅标 `source='training-loo-diagnostic'`，`validation.independent=false`，UI/docs 统一写「训练内诊断（非独立验证）」。若样本不足或无法区分则 `source='not-calibrated'` 使用默认阈值。下文中提到「非暂定/已校准」的旧实测数值是 **pre-review-fix 历史证据**，不是当前行为；当前复验结果见交付说明与 [docs/e2e-acceptance.md](e2e-acceptance.md) 的审阅修复说明。阈值的数值示例仍可用于理解诊断公式，但不能被当成独立验证或概率。
+> **审阅修复更新（ticket/07）**：原实现在训练样本上做 LOO 并把阈值称为已校准（`source='loo-validation'`、`provisional=false`），这不是独立验证。现在所有 predictor 的 `provisional` 恒为 `true`；能算出数值时仅标 `source='training-loo-diagnostic'`，`validation.independent=false`，UI/docs 统一写「训练内诊断（非独立验证）」。若样本不足或无法区分则 `source='not-calibrated'` 使用默认阈值。下文中提到「非暂定/已校准」的旧实测数值是 **pre-review-fix 历史证据**，不是当前行为；ticket/08 在修复后代码上的最终真实浏览器验收（含三句留出查询的实际结果）见 [docs/e2e-acceptance.md](e2e-acceptance.md) §13。阈值的数值示例仍可用于理解诊断公式，但不能被当成独立验证或概率。
 聚类运行、加权组合向量、文本构造仍遵循 [docs/ml-service.md](ml-service.md)；有效标签、受保护对与发布门禁遵循
 [docs/labeling-review.md](labeling-review.md) 的票 04 部分。
 

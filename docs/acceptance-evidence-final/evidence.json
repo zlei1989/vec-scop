@@ -1,0 +1,954 @@
+{
+  "kind": "final-browser-acceptance-evidence",
+  "passName": "post-review-fix final browser acceptance (ticket/08)",
+  "date": "2026-12-26",
+  "timezone": "Asia/Shanghai",
+  "capturedAt": "2026-12-25T17:03:20.703Z",
+  "branch": "ticket/08-final-browser-acceptance",
+  "baseCommit": "db6819001d3c5a76b2c31933c9f29376b383f047",
+  "environment": {
+    "node": "v26.7.0",
+    "pnpm": "12.4.2",
+    "next": "16.5.3",
+    "python": "3.12.10",
+    "os": "Windows",
+    "device": {
+      "name": "cuda",
+      "dtype": "bfloat16",
+      "cuda": true
+    },
+    "embeddingModel": {
+      "id": "Qwen/Qwen3-Embedding-0.6B",
+      "dimension": 1024,
+      "maxSeqLength": 2048,
+      "weightsSha256": "0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd",
+      "serviceVersion": "1.0.0",
+      "libraries": {
+        "torch": "2.11.0+cu128",
+        "sentenceTransformers": "6.3.0",
+        "umap": "0.6.1",
+        "scikitLearn": "1.10.0",
+        "numpy": "2.5.5"
+      }
+    }
+  },
+  "browser": {
+    "driver": "Playwright MCP real browser",
+    "url": "http://127.0.0.1:3084"
+  },
+  "llm": {
+    "configuredVia": "/settings UI",
+    "baseUrl": "http://127.0.0.1:8790/v1",
+    "model": "acceptance-mock-llm",
+    "apiKeyConfigured": false,
+    "note": "仅 LLM 命名使用本地确定性 OpenAI 兼容 mock；嵌入、聚类与测试预测均用真实本地 Qwen。"
+  },
+  "snapshot": {
+    "id": "snap_85f93354-d1b9-4faa-9b19-f57749b5fe0d",
+    "filename": "acceptance.jsonl",
+    "businessIdField": "id",
+    "stats": {
+      "totalLines": 26,
+      "validRecords": 26,
+      "invalidLines": 0,
+      "emptyLines": 0,
+      "invalidJsonLines": 0,
+      "nonObjectLines": 0,
+      "duplicateBusinessIdGroups": 0,
+      "duplicateBusinessIdRecords": 0,
+      "emptyRecordCount": 0,
+      "overlongRecordCount": 0,
+      "flaggedRecordCount": 0,
+      "fieldCount": 6
+    },
+    "validationSummary": {
+      "invalidLines": 0,
+      "duplicateBusinessIds": 0,
+      "recordFindings": 0
+    },
+    "fields": [
+      {
+        "path": "id",
+        "fillCount": 26,
+        "fillRate": 1
+      },
+      {
+        "path": "title",
+        "fillCount": 26,
+        "fillRate": 1
+      },
+      {
+        "path": "docType",
+        "fillCount": 26,
+        "fillRate": 1
+      },
+      {
+        "path": "content",
+        "fillCount": 26,
+        "fillRate": 1
+      },
+      {
+        "path": "meta.synthetic",
+        "fillCount": 26,
+        "fillRate": 1
+      },
+      {
+        "path": "meta.language",
+        "fillCount": 26,
+        "fillRate": 1
+      }
+    ]
+  },
+  "run": {
+    "id": "run_5772e79e-a1e2-4ff9-89bc-288bf33d9904",
+    "status": "completed",
+    "revision": 28,
+    "createdAt": "2026-12-25T16:58:03.295Z",
+    "updatedAt": "2026-12-25T16:58:30.087Z",
+    "stats": {
+      "recordCount": 26,
+      "combinedDimension": 2048,
+      "clusterCount": 2,
+      "noiseCount": 0,
+      "noiseRatio": 0
+    },
+    "config": {
+      "snapshotId": "snap_85f93354-d1b9-4faa-9b19-f57749b5fe0d",
+      "views": [
+        {
+          "name": "内容视角",
+          "fields": [
+            "content"
+          ],
+          "weight": 1,
+          "id": "view_1"
+        },
+        {
+          "name": "文档形态视角",
+          "fields": [
+            "docType"
+          ],
+          "weight": 1,
+          "id": "view_2"
+        }
+      ],
+      "membership": {
+        "excludedLineNumbers": []
+      },
+      "seed": 42,
+      "model": {
+        "id": "Qwen/Qwen3-Embedding-0.6B",
+        "device": "cuda",
+        "dtype": "bfloat16",
+        "batchSize": 4,
+        "maxCharsPerView": 1200
+      },
+      "umap": {
+        "nNeighbors": 15,
+        "minDist": 0.1,
+        "nComponents": 10,
+        "metric": "cosine"
+      },
+      "visualization": {
+        "nNeighbors": 15,
+        "minDist": 0.15,
+        "metric": "cosine"
+      },
+      "hdbscan": {
+        "minClusterSize": 4,
+        "minSamples": 2,
+        "clusterSelectionMethod": "eom",
+        "clusterSelectionEpsilon": 0,
+        "allowSingleCluster": false
+      }
+    },
+    "stages": [
+      {
+        "name": "embed",
+        "status": "completed",
+        "durationMs": 21812,
+        "cacheHit": false
+      },
+      {
+        "name": "reduce",
+        "status": "completed",
+        "durationMs": 4635,
+        "cacheHit": false
+      },
+      {
+        "name": "cluster",
+        "status": "completed",
+        "durationMs": 270,
+        "cacheHit": false
+      },
+      {
+        "name": "visualize",
+        "status": "completed",
+        "durationMs": 66,
+        "cacheHit": false
+      }
+    ],
+    "clusters": [
+      {
+        "clusterId": 0,
+        "size": 14,
+        "meanProbability": 0.9129334830284791,
+        "lineNumbers": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          25,
+          26
+        ],
+        "docTypeCounts": {
+          "产品资料": 12,
+          "其他": 2
+        },
+        "review": [
+          {
+            "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+            "labelName": "支付产品资料",
+            "acceptedSource": "suggestion",
+            "acceptedAt": "2026-12-25T16:58:57.714Z",
+            "sampleCount": 10,
+            "sampleLines": [
+              2,
+              6,
+              4,
+              25,
+              26,
+              10,
+              7,
+              3,
+              11,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "clusterId": 1,
+        "size": 12,
+        "meanProbability": 1,
+        "lineNumbers": [
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "docTypeCounts": {
+          "项目开发": 12
+        },
+        "review": [
+          {
+            "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+            "labelName": "支付项目开发",
+            "acceptedSource": "suggestion",
+            "acceptedAt": "2026-12-25T16:59:20.213Z",
+            "sampleCount": 10,
+            "sampleLines": [
+              16,
+              18,
+              23,
+              20,
+              21,
+              13,
+              19,
+              24,
+              17,
+              14
+            ]
+          }
+        ]
+      }
+    ],
+    "noiseCount": 0,
+    "truncation": {
+      "evaluatedRowCount": 26,
+      "truncatedRowCount": 0
+    },
+    "warnings": []
+  },
+  "review": {
+    "labels": [
+      {
+        "id": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+        "name": "支付产品资料"
+      },
+      {
+        "id": "label_8176a646-76fe-461f-ba18-704486f15976",
+        "name": "支付项目开发"
+      }
+    ],
+    "clusters": [
+      {
+        "clusterId": 0,
+        "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+        "labelName": "支付产品资料",
+        "acceptedSource": "suggestion",
+        "acceptedAt": "2026-12-25T16:58:57.714Z",
+        "sampleSeed": 42,
+        "sampleCount": 10
+      },
+      {
+        "clusterId": 1,
+        "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+        "labelName": "支付项目开发",
+        "acceptedSource": "suggestion",
+        "acceptedAt": "2026-12-25T16:59:20.213Z",
+        "sampleSeed": 42,
+        "sampleCount": 10
+      }
+    ],
+    "overrides": [
+      {
+        "lineNumber": 25,
+        "labelId": null,
+        "note": "验收：无关文本，显式未归类（不进入支付标签训练）",
+        "createdAt": "2026-12-25T16:59:04.162Z",
+        "updatedAt": "2026-12-25T16:59:04.162Z"
+      },
+      {
+        "lineNumber": 26,
+        "labelId": null,
+        "note": "验收：无关文本，显式未归类（不进入支付标签训练）",
+        "createdAt": "2026-12-25T16:59:08.347Z",
+        "updatedAt": "2026-12-25T16:59:08.347Z"
+      }
+    ],
+    "protection": {
+      "runId": "run_5772e79e-a1e2-4ff9-89bc-288bf33d9904",
+      "snapshotId": "snap_85f93354-d1b9-4faa-9b19-f57749b5fe0d",
+      "checkedAt": "2026-12-25T17:03:20.655Z",
+      "pairs": [
+        {
+          "id": "pair_4bdf4b91-53bd-4a92-9851-34df0536499d",
+          "sides": [
+            {
+              "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+              "labelName": "支付产品资料",
+              "anchors": [
+                2
+              ]
+            },
+            {
+              "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+              "labelName": "支付项目开发",
+              "anchors": [
+                16
+              ]
+            }
+          ],
+          "createdAt": "2026-12-25T16:59:25.363Z",
+          "updatedAt": "2026-12-25T16:59:25.363Z",
+          "note": "验收：支付产品资料 × 支付项目开发 不可合并（锚点行 2 / 行 16）",
+          "conflictIds": [],
+          "blockingConflictIds": [],
+          "warningIds": []
+        }
+      ],
+      "conflicts": [],
+      "blocking": false,
+      "confirmedRowCount": 24,
+      "confirmedLabelCount": 2,
+      "anchorSuggestions": [
+        {
+          "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "labelName": "支付产品资料",
+          "lineNumbers": [
+            2,
+            6,
+            4
+          ]
+        },
+        {
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "lineNumbers": [
+            16,
+            18,
+            23
+          ]
+        }
+      ]
+    }
+  },
+  "predictor": {
+    "id": "pred_a7678cc7-51e4-417f-b79a-c0a946912251",
+    "createdAt": "2026-12-25T16:59:29.630Z",
+    "labelCount": 2,
+    "trainingRowCount": 24,
+    "thresholds": {
+      "acceptThreshold": 0.730431,
+      "minGap": 0.101904,
+      "provisional": true,
+      "source": "training-loo-diagnostic",
+      "reason": "接受阈值与最小间隔仅来自全部已确认训练样本的训练内留一拟合诊断；没有样本被排除在拟合之外，这不是独立验证。版本为暂定，每次预测都需人工确认。"
+    },
+    "validation": {
+      "method": "leave-one-out",
+      "independent": false,
+      "evaluatedCount": 24,
+      "correctTop1Count": 24,
+      "accuracy": 1,
+      "separability": 1
+    },
+    "taxonomy": [
+      {
+        "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+        "labelName": "支付产品资料",
+        "sampleCount": 12
+      },
+      {
+        "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+        "labelName": "支付项目开发",
+        "sampleCount": 12
+      }
+    ],
+    "protectedPairs": [
+      {
+        "pairId": "pair_4bdf4b91-53bd-4a92-9851-34df0536499d",
+        "sides": [
+          {
+            "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+            "labelName": "支付产品资料",
+            "anchors": [
+              2
+            ]
+          },
+          {
+            "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+            "labelName": "支付项目开发",
+            "anchors": [
+              16
+            ]
+          }
+        ]
+      }
+    ],
+    "anchorChecks": [
+      {
+        "pairId": "pair_4bdf4b91-53bd-4a92-9851-34df0536499d",
+        "lineNumber": 2,
+        "expectedLabelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+        "expectedLabelName": "支付产品资料",
+        "predictedStatus": "classified",
+        "predictedLabelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+        "predictedLabelName": "支付产品资料",
+        "score": 0.925903,
+        "gap": 0.31505,
+        "passed": true
+      },
+      {
+        "pairId": "pair_4bdf4b91-53bd-4a92-9851-34df0536499d",
+        "lineNumber": 16,
+        "expectedLabelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+        "expectedLabelName": "支付项目开发",
+        "predictedStatus": "classified",
+        "predictedLabelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+        "predictedLabelName": "支付项目开发",
+        "score": 0.840928,
+        "gap": 0.230075,
+        "passed": true
+      }
+    ],
+    "views": [
+      {
+        "name": "内容视角",
+        "fields": [
+          "content"
+        ],
+        "weight": 1,
+        "id": "view_1"
+      },
+      {
+        "name": "文档形态视角",
+        "fields": [
+          "docType"
+        ],
+        "weight": 1,
+        "id": "view_2"
+      }
+    ],
+    "textRule": "fields-newline-join-v1",
+    "maxCharsPerView": 1200,
+    "classifier": {
+      "method": "cosine-nearest-neighbor-v1",
+      "version": 1,
+      "candidateLimit": 3,
+      "evidenceLimit": 3,
+      "labelScore": "max-cosine-similarity"
+    }
+  },
+  "testRecords": [
+    {
+      "role": "required-product",
+      "id": "tr_c386bcc2-7054-49a0-ae8e-b0c01ea47ebe",
+      "createdAt": "2026-12-25T16:59:37.945Z",
+      "predictorId": "pred_a7678cc7-51e4-417f-b79a-c0a946912251",
+      "inputFields": {
+        "content": "本文档介绍支付产品的功能、费率、适用场景和开通使用步骤。",
+        "docType": "产品资料"
+      },
+      "inputTruncated": false,
+      "status": "classified",
+      "candidates": [
+        {
+          "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "labelName": "支付产品资料",
+          "score": 0.934086
+        },
+        {
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "score": 0.587648
+        }
+      ],
+      "gap": 0.346438,
+      "acceptThreshold": 0.730431,
+      "minGap": 0.101904,
+      "provisional": true,
+      "protectedPairWarning": null,
+      "evidence": [
+        {
+          "lineNumber": 12,
+          "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "labelName": "支付产品资料",
+          "similarity": 0.934086,
+          "preview": "最新支付产品费率与开通说明：各收款方式的功能、费率标准、结算周期、适用场景、申请材料和使用入口。 产品资料"
+        },
+        {
+          "lineNumber": 8,
+          "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "labelName": "支付产品资料",
+          "similarity": 0.892969,
+          "preview": "支付产品常见问题：如何开通、如何查看费率、哪些场景可以收款、退款多久到账、对账单如何下载和使用。 产品资料"
+        },
+        {
+          "lineNumber": 2,
+          "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "labelName": "支付产品资料",
+          "similarity": 0.890365,
+          "preview": "聚合支付产品资料列明交易手续费率、结算周期、退款规则和适用商户类型，并说明如何申请开通及使用。 产品资料"
+        }
+      ],
+      "judgement": {
+        "id": "jdg_435546a1-c91a-49e4-bba8-a7fcbcd2602a",
+        "createdAt": "2026-12-25T17:00:01.730Z",
+        "verdict": "correct",
+        "correctedLabelId": null,
+        "correctedLabelName": null,
+        "newLabelName": null,
+        "note": "验收：留出产品句已分类且主标签正确，证据来自支付产品资料。"
+      }
+    },
+    {
+      "role": "required-project",
+      "id": "tr_faf55e07-6bbc-48e0-b289-d2639cfe6a8f",
+      "createdAt": "2026-12-25T17:00:14.132Z",
+      "predictorId": "pred_a7678cc7-51e4-417f-b79a-c0a946912251",
+      "inputFields": {
+        "content": "本项目开发方案包含需求分析、接口联调、开发排期、里程碑、测试验收和上线实施。",
+        "docType": "项目开发"
+      },
+      "inputTruncated": false,
+      "status": "classified",
+      "candidates": [
+        {
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "score": 0.88373
+        },
+        {
+          "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "labelName": "支付产品资料",
+          "score": 0.521692
+        }
+      ],
+      "gap": 0.362038,
+      "acceptThreshold": 0.730431,
+      "minGap": 0.101904,
+      "provisional": true,
+      "protectedPairWarning": null,
+      "evidence": [
+        {
+          "lineNumber": 13,
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "similarity": 0.88373,
+          "preview": "支付中台项目开发方案：需求分析、系统设计、接口联调、开发排期、里程碑、测试验收和上线实施计划。 项目开发"
+        },
+        {
+          "lineNumber": 14,
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "similarity": 0.881241,
+          "preview": "本项目接口联调安排：联调环境准备、对接方分工、开发排期、联调里程碑、问题跟踪和测试上线节点。 项目开发"
+        },
+        {
+          "lineNumber": 23,
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "similarity": 0.86188,
+          "preview": "支付研发项目排期表：需求分析、开发任务、接口联调窗口、测试阶段、验收里程碑和上线实施责任人。 项目开发"
+        }
+      ],
+      "judgement": {
+        "id": "jdg_7fd51eeb-4224-4cd7-a8d7-b3ce76c6e54d",
+        "createdAt": "2026-12-25T17:00:33.144Z",
+        "verdict": "correct",
+        "correctedLabelId": null,
+        "correctedLabelName": null,
+        "newLabelName": null,
+        "note": "验收：留出项目句已分类且主标签正确，证据来自支付项目开发。"
+      }
+    },
+    {
+      "role": "required-weather",
+      "id": "tr_d9ec2422-10a2-41b4-9400-28f357c6a814",
+      "createdAt": "2026-12-25T17:00:41.722Z",
+      "predictorId": "pred_a7678cc7-51e4-417f-b79a-c0a946912251",
+      "inputFields": {
+        "content": "今天上海天气晴朗，最高气温二十六度。",
+        "docType": "其他"
+      },
+      "inputTruncated": false,
+      "status": "unknown",
+      "candidates": [
+        {
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "score": 0.413358
+        },
+        {
+          "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "labelName": "支付产品资料",
+          "score": 0.412208
+        }
+      ],
+      "gap": 0.00115,
+      "acceptThreshold": 0.730431,
+      "minGap": 0.101904,
+      "provisional": true,
+      "protectedPairWarning": {
+        "pairId": "pair_4bdf4b91-53bd-4a92-9851-34df0536499d",
+        "labelIds": [
+          "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "label_8176a646-76fe-461f-ba18-704486f15976"
+        ],
+        "labelNames": [
+          "支付产品资料",
+          "支付项目开发"
+        ],
+        "gap": 0.00115,
+        "minGap": 0.101904,
+        "message": "易混标签对：「支付产品资料」与「支付项目开发」是受保护标签对；前两名匹配分相差 0.001，小于最小间隔 0.102，当前没有足够把握自动定类。"
+      },
+      "evidence": [
+        {
+          "lineNumber": 18,
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "similarity": 0.413358,
+          "preview": "支付项目第 6 周里程碑周报：需求完成情况、接口联调进度、开发排期风险、测试验收安排和上线准备。 项目开发"
+        },
+        {
+          "lineNumber": 12,
+          "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "labelName": "支付产品资料",
+          "similarity": 0.412208,
+          "preview": "最新支付产品费率与开通说明：各收款方式的功能、费率标准、结算周期、适用场景、申请材料和使用入口。 产品资料"
+        },
+        {
+          "lineNumber": 8,
+          "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "labelName": "支付产品资料",
+          "similarity": 0.409638,
+          "preview": "支付产品常见问题：如何开通、如何查看费率、哪些场景可以收款、退款多久到账、对账单如何下载和使用。 产品资料"
+        }
+      ],
+      "judgement": {
+        "id": "jdg_e212067f-5ee4-4aee-8520-d05b9e0599e2",
+        "createdAt": "2026-12-25T17:01:19.151Z",
+        "verdict": "new-category",
+        "correctedLabelId": null,
+        "correctedLabelName": null,
+        "newLabelName": "天气资讯",
+        "note": "验收：无关天气句，更像天气资讯，不属于支付产品或项目开发。"
+      }
+    },
+    {
+      "role": "extra-misfilled-docType",
+      "id": "tr_71edda5a-ebf5-4610-8e0d-efc2821c66c5",
+      "createdAt": "2026-12-25T17:01:23.707Z",
+      "predictorId": "pred_a7678cc7-51e4-417f-b79a-c0a946912251",
+      "inputFields": {
+        "content": "本文档介绍支付产品的功能、费率、适用场景和开通使用步骤。",
+        "docType": "项目开发"
+      },
+      "inputTruncated": false,
+      "status": "ambiguous",
+      "candidates": [
+        {
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "score": 0.781231
+        },
+        {
+          "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "labelName": "支付产品资料",
+          "score": 0.741073
+        }
+      ],
+      "gap": 0.040158,
+      "acceptThreshold": 0.730431,
+      "minGap": 0.101904,
+      "provisional": true,
+      "protectedPairWarning": {
+        "pairId": "pair_4bdf4b91-53bd-4a92-9851-34df0536499d",
+        "labelIds": [
+          "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "label_8176a646-76fe-461f-ba18-704486f15976"
+        ],
+        "labelNames": [
+          "支付产品资料",
+          "支付项目开发"
+        ],
+        "gap": 0.040158,
+        "minGap": 0.101904,
+        "message": "易混标签对：「支付产品资料」与「支付项目开发」是受保护标签对；前两名匹配分相差 0.040，小于最小间隔 0.102，当前没有足够把握自动定类。"
+      },
+      "evidence": [
+        {
+          "lineNumber": 16,
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "similarity": 0.781231,
+          "preview": "支付网关上线实施方案：需求确认、接口联调、灰度发布、开发排期、里程碑、测试验收和上线回滚预案。 项目开发"
+        },
+        {
+          "lineNumber": 24,
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "similarity": 0.763497,
+          "preview": "支付项目上线实施前的检查清单：需求确认、接口联调完成、测试验收通过、开发排期收尾和里程碑签核。 项目开发"
+        },
+        {
+          "lineNumber": 17,
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "similarity": 0.761845,
+          "preview": "支付系统测试验收计划：测试范围、用例评审、接口联调进度、缺陷修复安排、验收里程碑和上线实施步骤。 项目开发"
+        }
+      ],
+      "judgement": {
+        "id": "jdg_434938fc-4961-41c3-af6e-f692185f4e5f",
+        "createdAt": "2026-12-25T17:01:39.785Z",
+        "verdict": "wrong-label",
+        "correctedLabelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+        "correctedLabelName": "支付产品资料",
+        "newLabelName": null,
+        "note": "验收：故意把 docType 误填为「项目开发」，正文实际是支付产品资料，主标签应为支付产品资料。"
+      }
+    }
+  ],
+  "corrections": [
+    {
+      "id": "cor_340990bc-9eff-403d-b22a-7551a54ec258",
+      "createdAt": "2026-12-25T17:01:39.785Z",
+      "verdict": "wrong-label",
+      "status": "pending",
+      "testRecordId": "tr_71edda5a-ebf5-4610-8e0d-efc2821c66c5",
+      "predictorId": "pred_a7678cc7-51e4-417f-b79a-c0a946912251",
+      "predictedStatus": "ambiguous",
+      "predictedLabelName": "支付项目开发",
+      "correctedLabelName": "支付产品资料",
+      "newLabelName": null,
+      "note": "验收：故意把 docType 误填为「项目开发」，正文实际是支付产品资料，主标签应为支付产品资料。"
+    },
+    {
+      "id": "cor_a1f22b46-5415-4275-a3d2-f7180124f5c9",
+      "createdAt": "2026-12-25T17:01:19.151Z",
+      "verdict": "new-category",
+      "status": "pending",
+      "testRecordId": "tr_d9ec2422-10a2-41b4-9400-28f357c6a814",
+      "predictorId": "pred_a7678cc7-51e4-417f-b79a-c0a946912251",
+      "predictedStatus": "unknown",
+      "predictedLabelName": "支付项目开发",
+      "correctedLabelName": null,
+      "newLabelName": "天气资讯",
+      "note": "验收：无关天气句，更像天气资讯，不属于支付产品或项目开发。"
+    }
+  ],
+  "audit": {
+    "total": 25,
+    "byCategory": {
+      "feedback": 4,
+      "correction": 2,
+      "test": 4,
+      "publish": 1,
+      "review": 13,
+      "settings": 1
+    }
+  },
+  "export": {
+    "summary": {
+      "schemaVersion": 1,
+      "namespace": "__labeling",
+      "runId": "run_5772e79e-a1e2-4ff9-89bc-288bf33d9904",
+      "snapshotId": "snap_85f93354-d1b9-4faa-9b19-f57749b5fe0d",
+      "snapshotFilename": "acceptance.jsonl",
+      "runRevision": 28,
+      "runStatus": "completed",
+      "exportedAt": "2026-12-25T17:03:20.691Z",
+      "recordCount": 26,
+      "inRunCount": 26,
+      "statusCounts": {
+        "confirmed": 24,
+        "suggestionOnly": 0,
+        "unlabeled": 2,
+        "noise": 0
+      },
+      "labels": [
+        {
+          "labelId": "label_cb6911dd-9358-40b2-aa6f-aa28370aeebc",
+          "labelName": "支付产品资料",
+          "count": 12
+        },
+        {
+          "labelId": "label_8176a646-76fe-461f-ba18-704486f15976",
+          "labelName": "支付项目开发",
+          "count": 12
+        }
+      ],
+      "jsonlBytes": 29920,
+      "jsonlSha256": "7c6ea715c6f3f2539ee12de47c9312a425d4c279fc72abd6154af9b959b4a862",
+      "previewLimit": 20
+    },
+    "actual": {
+      "byteLength": 29920,
+      "sha256": "7c6ea715c6f3f2539ee12de47c9312a425d4c279fc72abd6154af9b959b4a862",
+      "rowCount": 26,
+      "statusCounts": {
+        "confirmed": 24,
+        "unlabeled": 2
+      },
+      "labelCounts": {
+        "支付产品资料": 12,
+        "支付项目开发": 12
+      },
+      "originalPreserved": true,
+      "shaMatchesSummary": true,
+      "bytesMatchSummary": true,
+      "line25": {
+        "labelStatus": "unlabeled",
+        "labelName": null,
+        "labelSource": "override",
+        "clusterId": 0,
+        "explicitlyUnclassified": true
+      },
+      "line26": {
+        "labelStatus": "unlabeled",
+        "labelName": null,
+        "labelSource": "override",
+        "clusterId": 0,
+        "explicitlyUnclassified": true
+      }
+    }
+  },
+  "screenshots": [
+    {
+      "name": "01-import-validation.png",
+      "description": "上传 fixtures/acceptance.jsonl 后校验通过：总行数 26 / 有效 26 / 无效 0 / 重复 ID 0 / 发现字段 6。"
+    },
+    {
+      "name": "02-run-config.png",
+      "description": "运行配置：content×1 + docType×1，UMAP 15/0.1/10 cosine seed 42，HDBSCAN min_cluster_size 4 / min_samples 2 / eom；预检 0 标记、26 参与。"
+    },
+    {
+      "name": "03-run-completed.png",
+      "description": "真实本地 Qwen 运行已完成：2 个候选簇、0 噪声、合并向量 2048 维；全页含散点与簇列表（簇 0 = 14、簇 1 = 12）。"
+    },
+    {
+      "name": "04-settings-saved.png",
+      "description": "/settings 保存本地 OpenAI 兼容 mock 端点后的“已配置”。"
+    },
+    {
+      "name": "05-suggestion-cluster0-draft.png",
+      "description": "簇 0 的 LLM 草稿「支付产品资料」（高置信、看起来较集中）。"
+    },
+    {
+      "name": "06-member-overrides.png",
+      "description": "簇 0 成员行 25、26 显式未归类（已覆写 2 条）。"
+    },
+    {
+      "name": "07-protection-active.png",
+      "description": "“保护约束已生效”：1 个保护对、无冲突、2 标签 / 24 行，锚点行 2 与 16。"
+    },
+    {
+      "name": "08-predictor-published.png",
+      "description": "已发布 pred_a767…：2 标签 / 24 条确认样本，阈值 0.730 / 间隔 0.102，暂定（训练内诊断，非独立验证；需人工确认）。"
+    },
+    {
+      "name": "09-test-product-classified.png",
+      "description": "产品留出句：已分类 / 暂定·需人工确认，支付产品资料 0.934 vs 支付项目开发 0.588。"
+    },
+    {
+      "name": "09b-test-product-evidence-feedback.png",
+      "description": "产品留出句：gap 0.346，证据行 12/8/2，人工判定“正确”。"
+    },
+    {
+      "name": "10-test-project-classified.png",
+      "description": "项目留出句：已分类 / 暂定·需人工确认，支付项目开发 0.884 vs 支付产品资料 0.522。"
+    },
+    {
+      "name": "10b-test-project-evidence-feedback.png",
+      "description": "项目留出句：gap 0.362，证据行 13/14/23，人工判定“正确”。"
+    },
+    {
+      "name": "11-test-weather-unknown.png",
+      "description": "天气留出句：可能不属于现有类别 / unknown；最高分 0.413 < 0.730，gap 0.001，易混标签对警告。"
+    },
+    {
+      "name": "11b-test-weather-status.png",
+      "description": "天气留出句状态区：可能不属于现有类别、暂定·需人工确认、易混标签对。"
+    },
+    {
+      "name": "11c-test-misfill-ambiguous.png",
+      "description": "额外误填查询（产品正文 + docType=项目开发）：多个标签接近，待确认 / ambiguous；gap 0.040。"
+    },
+    {
+      "name": "12-history-after-reload.png",
+      "description": "刷新后测试历史仍为 4 条，含三条留出查询 + 额外误填查询的状态与判定。"
+    },
+    {
+      "name": "13-export-summary.png",
+      "description": "导出页：26 来源 / 24 人工确认 / 2 未标注 / 0 噪声，标签各 12；runRevision 28。"
+    },
+    {
+      "name": "14-corrections-pool.png",
+      "description": "独立纠错池 2 条 pending：wrong-label → 支付产品资料；new-category → 天气资讯。"
+    },
+    {
+      "name": "15-audit-log.png",
+      "description": "统一审计 25 条（时间倒序），含测试、判定、纠错、发布、保护与复核事件。"
+    }
+  ]
+}
