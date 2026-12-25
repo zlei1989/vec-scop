@@ -21,7 +21,8 @@ import {
  * - 每个标签的匹配分 = 输入与该标签全部已冻结训练样本的最大余弦相似度；
  * - 候选按分数降序（同分按标签 ID 升序），最多 3 个；证据是全局最相近的最多 3 条训练样本；
  * - 阈值判定：top1 < 接受阈值 → unknown；否则 top1-top2 < 最小间隔 → ambiguous；否则 classified；
- * - 留一验证（每条已确认样本轮流排除自身后预测自己）用于校准阈值，不修改训练索引；
+ * - 留一诊断（每条已确认样本轮流排除自身后预测自己）只用于估算暂定阈值，不修改训练索引；
+ *   这些样本仍属于训练集，不存在未参与拟合的独立验证集，所以阈值永远标记 provisional；
  * - 保护对锚点检查同样用留一预测（排除锚点自身），避免锚点与训练向量相同导致的平凡命中。
  */
 
@@ -59,6 +60,29 @@ export function cosineSimilarity(a: readonly number[], b: readonly number[]): nu
   const value = dot / Math.sqrt(normA * normB);
   if (!Number.isFinite(value)) return null;
   return Math.max(-1, Math.min(1, value));
+}
+
+/**
+ * 逐维算术平均（质心）。空集合、零维向量、任一维度不一致或非有限值都返回 null，
+ * 让调用方用同一套「不可平均」契约给出可读错误，而不是带着 NaN 继续算。
+ */
+export function vectorMean(vectors: readonly (readonly number[])[]): number[] | null {
+  if (vectors.length === 0) return null;
+  const dimension = vectors[0]?.length ?? 0;
+  if (dimension === 0) return null;
+  const mean = new Array<number>(dimension).fill(0);
+  for (const vector of vectors) {
+    if (vector.length !== dimension) return null;
+    for (let index = 0; index < dimension; index += 1) {
+      const value = vector[index]!;
+      if (!Number.isFinite(value)) return null;
+      mean[index] = mean[index]! + value;
+    }
+  }
+  for (let index = 0; index < dimension; index += 1) {
+    mean[index] = mean[index]! / vectors.length;
+  }
+  return mean;
 }
 
 function compareLabelIds(left: string, right: string): number {
@@ -198,6 +222,7 @@ export interface CalibrationResult {
 function emptyValidation(): PredictorValidation {
   return {
     method: 'leave-one-out',
+    independent: false,
     evaluatedCount: 0,
     correctTop1Count: 0,
     accuracy: null,
@@ -206,13 +231,15 @@ function emptyValidation(): PredictorValidation {
 }
 
 /**
- * 阈值校准（留一验证）：
+ * 训练内留一诊断阈值（不是独立验证校准）：
  * - 只有「至少 2 个标签、每个标签至少 2 条已确认样本」才可校准；
  * - 接受阈值：在留一验证的同标签匹配分（正例）与最高跨标签匹配分（负例）之间，
  *   选 Youden J（TPR − FPR）最大的候选阈值；并列时取并列阈值的中位；
  * - 最小间隔：正确 top1 的留一验证样本中 top1-top2 的最小值 × 0.5（留出余量，避免新输入
  *   只因比验证集略近第二名就被判待确认；
- * - 无法校准时返回暂定阈值（默认接受阈值 0.55，多标签最小间隔 0.03，单标签 null）。
+ * - 即使诊断能算出数值，所有样本仍参与拟合，没有独立验证集，因此一律 `provisional=true`，
+ *   source 只能是 training-loo-diagnostic 或 not-calibrated；
+ * - 无法诊断时返回暂定阈值（默认接受阈值 0.55，多标签最小间隔 0.03，单标签 null）。
  */
 export function calibrateThresholds(input: CalibrateThresholdsInput): CalibrationResult {
   const { samples, labels } = input;
@@ -232,7 +259,7 @@ export function calibrateThresholds(input: CalibrateThresholdsInput): Calibratio
 
   if (labels.length === 0) return provisional('没有任何可训练的已确认标签。');
   if (labels.length === 1) {
-    return provisional('只有一个标签：没有其他类别的验证样本可校准接受阈值，版本为暂定，需人工确认。');
+    return provisional('只有一个标签：没有其他类别的训练样本可做接受阈值诊断，版本为暂定，需人工确认。');
   }
 
   const counts = new Map<string, number>();
@@ -243,7 +270,7 @@ export function calibrateThresholds(input: CalibrateThresholdsInput): Calibratio
       .map((label) => `「${label.labelName}」仅 ${counts.get(label.labelId) ?? 0} 条`)
       .join('、');
     return provisional(
-      `留一验证要求每个类别至少 ${PREDICTOR_MIN_SAMPLES_PER_LABEL} 条已确认样本：${detail}。`,
+      `训练内留一诊断要求每个类别至少 ${PREDICTOR_MIN_SAMPLES_PER_LABEL} 条已确认样本：${detail}。`,
     );
   }
 
@@ -260,7 +287,7 @@ export function calibrateThresholds(input: CalibrateThresholdsInput): Calibratio
     const own = candidates.find((candidate) => candidate.labelId === sample.labelId);
     const other = candidates.find((candidate) => candidate.labelId !== sample.labelId);
     if (!own || !other || candidates.length === 0) {
-      return provisional(`留一验证无法为第 ${sample.lineNumber} 行找到同标签与跨标签对照样本。`);
+      return provisional(`训练内留一诊断无法为第 ${sample.lineNumber} 行找到同标签与跨标签对照样本。`);
     }
     cases.push({
       ownScore: own.score,
@@ -285,13 +312,14 @@ export function calibrateThresholds(input: CalibrateThresholdsInput): Calibratio
   const correctCases = cases.filter((item) => item.top1LabelId === item.labelId);
   const validationBase: PredictorValidation = {
     method: 'leave-one-out',
+    independent: false,
     evaluatedCount,
     correctTop1Count: correctCases.length,
     accuracy: roundScore(correctCases.length / evaluatedCount),
     separability: null,
   };
   if (grid.length === 0) {
-    return provisional('留一验证中同标签与跨标签匹配分完全相同，无法校准接受阈值。', validationBase);
+    return provisional('训练内留一诊断中同标签与跨标签匹配分完全相同，无法确定接受阈值。', validationBase);
   }
 
   let bestJ = Number.NEGATIVE_INFINITY;
@@ -313,7 +341,7 @@ export function calibrateThresholds(input: CalibrateThresholdsInput): Calibratio
   };
   if (!(bestJ > 0)) {
     return provisional(
-      '留一验证中同标签匹配分与跨标签匹配分无法分开（Youden J ≤ 0），阈值无法由验证样本校准。',
+      '训练内留一诊断中同标签匹配分与跨标签匹配分无法分开（Youden J ≤ 0），无法诊断阈值。',
       validation,
     );
   }
@@ -321,25 +349,26 @@ export function calibrateThresholds(input: CalibrateThresholdsInput): Calibratio
   bestThresholds.sort((left, right) => left - right);
   const acceptThreshold = bestThresholds[Math.floor(bestThresholds.length / 2)]!;
   if (correctCases.length === 0) {
-    return provisional('留一验证中没有 top1 正确命中自身标签的样本，无法确定最小间隔。', validation);
+    return provisional('训练内留一诊断中没有 top1 正确命中自身标签的样本，无法确定最小间隔。', validation);
   }
   const gaps = correctCases
     .map((item) => item.gap)
     .filter((gap): gap is number => gap !== null && Number.isFinite(gap));
   if (gaps.length === 0) {
-    return provisional('留一验证中正确样本只有一个候选，无法确定最小间隔。', validation);
+    return provisional('训练内留一诊断中正确样本只有一个候选，无法确定最小间隔。', validation);
   }
   const minGap = roundScore(Math.min(...gaps) * PREDICTOR_MIN_GAP_SAFETY_FACTOR);
   if (!(minGap > 0)) {
-    return provisional('留一验证中正确样本与第二名的差距为 0，无法确定最小间隔。', validation);
+    return provisional('训练内留一诊断中正确样本与第二名的差距为 0，无法确定最小间隔。', validation);
   }
   return {
     thresholds: {
       acceptThreshold,
       minGap,
-      provisional: false,
-      source: 'loo-validation',
-      reason: null,
+      provisional: true,
+      source: 'training-loo-diagnostic',
+      reason:
+        '接受阈值与最小间隔仅来自全部已确认训练样本的训练内留一拟合诊断；没有样本被排除在拟合之外，这不是独立验证。版本为暂定，每次预测都需人工确认。',
     },
     validation,
   };

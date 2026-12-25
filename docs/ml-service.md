@@ -261,11 +261,12 @@ data/
 
 ### 运行记录 `RunRecord`（`runs/<runId>/run.json`）
 
-关键字段：`schemaVersion: 1`、`id`（`run_<uuid>`）、`createdAt`、`updatedAt`、`revision`（每次持久化递增，SSE 用来判变化）、`snapshot: { id, filename, recordCount, contentDigest }`、`config`（见下）、`status`、`stages[4]`、`failedStage`、`error`、`warnings[]`、`stats`、`artifacts`、`model`、`runtime`。
+关键字段：`schemaVersion: 1`、`id`（`run_<uuid>`）、`createdAt`、`updatedAt`、`revision`（每次持久化递增，SSE 用来判变化）、`snapshot: { id, filename, recordCount, contentDigest }`、`config`（见下）、`status`、`stages[4]`、`failedStage`、`error`、`cancelRequestedAt: string|null`、`warnings[]`、`stats`、`artifacts`、`model`、`runtime`。`snapshot.recordCount` 与 `stats.recordCount` 都只统计本次实际参与的有效记录；`snapshot.contentDigest` 对参与记录的原始 JSON 计算。
 
 ```ts
 config = {
   snapshotId, views: [{ id, name, fields: string[], weight }],
+  membership: { excludedLineNumbers: number[] }, // 用户显式排除的有效来源行
   seed,
   model: { id, device, dtype, batchSize, maxCharsPerView },
   umap: { nNeighbors, minDist, nComponents, metric },
@@ -296,6 +297,7 @@ stats = { recordCount, combinedDimension: number|null, clusterCount: number|null
 - `points: [{ lineNumber, x, y, cluster, probability, preview }]`（2D 展示坐标 + 标签 + 成员强度 + 前 180 字符的文本预览；不包含嵌入向量）
 - `clusters: [{ id, size, meanProbability, representatives: [{ lineNumber, preview, probability }] }]`（按大小降序；代表成员是按成员强度降序的前 5 条）
 - `noiseMembers: [{ lineNumber, preview, probability }]`（最多前 20 条噪声预览；`stats.noiseCount` 是完整数量）
+- `truncation: { evaluatedRowCount, truncatedRowCount, rows: [{ lineNumber, charTruncated, tokenTruncated, views: [{ viewId, viewName, charTruncated, tokenTruncated }] }] }`（逐行字符/token 截断标记；不列出未截断行）
 - `detailError: string|null`（完成但制品缺失/损坏时的可读提醒）
 
 列表接口 `GET /api/runs` 只返回 `RunRecord[]`（无 `points/clusters`、无向量）。浏览器永远拿不到 `vectors` / `coordinates` 大数组。
@@ -305,14 +307,16 @@ stats = { recordCount, combinedDimension: number|null, clusterCount: number|null
 | 方法与路径 | 说明 |
 |---|---|
 | `GET /api/runs` | `{ runs: RunRecord[] }`，按创建时间倒序；会先对账孤立运行 |
-| `POST /api/runs` | 请求 `CreateRunRequest`；创建并后台启动；返回 201 `{ run: RunDetail }`。请求只需 `snapshotId` + `views`，其余参数缺省用 `RUN_DEFAULTS` |
+| `POST /api/runs` | 请求 `CreateRunRequest`；创建并后台启动；返回 201 `{ run: RunDetail }`。`snapshotId` + `views` 必填，其余参数缺省用 `RUN_DEFAULTS`。**若预检发现 flagged 有效行（记录级 empty/overlong 或所选活跃视角缺字段/空文本/字符截断），必须显式带 `membership.excludedLineNumbers`（`[]` 表示全部包含，列行号表示排除）；省略会 400，绝不静默丢弃** |
 | `POST /api/runs/preview` | 请求 `{ snapshotId, views, maxCharsPerView?, previewCount? }`；返回每个视角的 `missingCount/truncatedCount/usable/missingByField` 与若干样本的完整构造文本、缺失字段、截断标记；不发嵌入 |
+| `POST /api/runs/preflight` | 请求 `{ snapshotId, views, maxCharsPerView?, excludedLineNumbers? }`；返回每条有效记录的 `missing-field` / `empty-view-text` / `char-truncated` 发现（带行号/视角/字段/原文长度）与记录级 `snapshotFindings`；`flaggedLineNumbers` 汇总需要用户选择的 flagged 行。只读，不创建运行 |
 | `GET /api/runs/[id]` | `{ run: RunDetail }`（404 `{ error }`）；必要时对账重启中断 |
 | `POST /api/runs/[id]/retry` | 失败/取消后从失败阶段重试，返回 202 `{ run }`；执行中或已完成返回 409 `CONFLICT` |
+| `POST /api/runs/[id]/cancel` | 协作式取消，返回 202 `{ run }`。排队任务立即 `cancelled` 并移出队列；执行中先记录 `cancelRequestedAt`，在当前阶段结束后的安全边界把 run 与未完成阶段持久化为 `cancelled`，已完成阶段/缓存保留，随后可重试。已完成 409；已取消幂等返回 |
 | `GET /api/runs/[id]/stream` | SSE：`event: run`，`data: { run: RunDetail }`；revision 变化就推送，每 15 秒心跳注释；同源 EventSource 订阅 |
 | `GET /api/ml/health` | `{ health: { reachable, url, checkedAt, health: MlHealth|null, error: string|null } }`；永不抛错 |
 
-创建请求的默认值（`RUN_DEFAULTS`）：`seed=42`、`model={device:"cuda", dtype:"bfloat16", batchSize:4, maxCharsPerView:1200}`、`umap={nNeighbors:15, minDist:0.1, nComponents:10, metric:"cosine"}`、`visualization={nNeighbors:15, minDist:0.15, metric:"cosine"}`、`hdbscan={minClusterSize:5, minSamples:null, clusterSelectionMethod:"eom", clusterSelectionEpsilon:0, allowSingleCluster:false}`。`dtype` 由设备决定（请求只能显式选择 `device`；同时给错配的 `dtype` 会被契约拒绝）。创建前服务端校验：快照存在且有效记录 ≥ 3、字段存在、至少一个视角权重 >0、活跃视角至少有一条可用文本、`minClusterSize ≤ recordCount`、计算服务可达、模型存在且权重指纹可读、所选设备可用；失败返回 400/404/503 并带可读 `error`（不创建运行）。创建后的嵌入/UMAP/HDBSCAN 错误是 run 的失败阶段，可重试。
+创建请求的默认值（`RUN_DEFAULTS`）：`seed=42`、`model={device:"cuda", dtype:"bfloat16", batchSize:4, maxCharsPerView:1200}`、`umap={nNeighbors:15, minDist:0.1, nComponents:10, metric:"cosine"}`、`visualization={nNeighbors:15, minDist:0.15, metric:"cosine"}`、`hdbscan={minClusterSize:5, minSamples:null, clusterSelectionMethod:"eom", clusterSelectionEpsilon:0, allowSingleCluster:false}`。`dtype` 由设备决定（请求只能显式选择 `device`；同时给错配的 `dtype` 会被契约拒绝）。创建前服务端校验：快照存在且**参与记录** ≥ 3、排除列表只能包含快照有效行、字段存在、至少一个视角权重 >0、活跃视角至少有一条可用文本、`minClusterSize ≤ 参与 recordCount`、计算服务可达、模型存在且权重指纹可读、所选设备可用；失败返回 400/404/503 并带可读 `error`（不创建运行）。创建后的嵌入/UMAP/HDBSCAN 错误是 run 的失败阶段，可重试。
 
 服务状态在浏览器端通过 `useMlHealth` 轮询（6 秒）并显示；这不阻塞 SSE 的阶段推送。`/runs` 列表在存在 queued/running 时做温和的 SWR 轮询，详情页同时以 SSE 更新并保留 3 秒轮询兜底。
 
@@ -335,9 +339,9 @@ pnpm exec vitest run apps/web/tests/real-ml.smoke.test.ts
 ## 8. 本票限制与后续票接口
 
 - 票 02 当时未实现 LLM 命名、复核标签、样本抽样、种子拆分、保护标签对、预测器、测试历史与导出；票 03 已补齐抽样/LLM 命名/人工复核（见 [docs/labeling-review.md](labeling-review.md)），票 04 已补齐拆分与保护对（同上），票 05 已补齐不可变预测版本、在线预测、`/test` 测试页与人工反馈（见 [docs/predictor-test.md](predictor-test.md)），**票 06 已补齐标注 JSONL 导出、统一审计/纠错池页面，并用真实本地 Qwen 完成了真实浏览器端到端验收**（见 [docs/e2e-acceptance.md](e2e-acceptance.md) 与 README）。
-- 没有取消运行的 API/按钮（`cancelled` 状态为后续保留）；后台队列是单进程串行。若进程重启，未完成 run 会被标为 failed 并可重试（缓存保留）。多进程/多实例同时读写同一数据目录未加锁，不适合这样运行。
+- 取消是**协作式的阶段边界取消**（`POST /api/runs/[id]/cancel` + 运行页按钮）：不会硬中断进行中的嵌入/UMAP 远程调用；排队任务立即取消并移出队列。若进程重启时已有 `cancelRequestedAt`，对账为 `cancelled`；否则未完成 run 仍标为 failed 并可重试（缓存保留）。后台队列是单进程串行。多进程/多实例同时读写同一数据目录未加锁，不适合这样运行。
 - 视角预览只返回前几行文本；真正送入模型的完整文本按 `fields-newline-join-v1` 在 Node 构造。超长文本的规则是**按字符上限截断而不是滑窗切块**；另受模型 2048-token 上限约束，触发时 `tokenTruncated` 会逐行标记。`maxCharsPerView` 最大 2000、`max_seq_length` 2048 是 4 GiB 显存的安全设置；调大批量/字符数可能 OOM，错误会给出可操作提示（减小批量/字符数或明确切换 CPU）。
-- 快照所有有效记录都参与嵌入（不按空文本剔除）；权重 >0 的全缺失视角不能运行（提示设置权重 0 或改字段）。没有文档形态字段時界面只提示“无法保证分开相关类别”，不会凭空生成文档形态信息。
+- 默认所有有效记录都参与，但带记录级/字段级校验标记的有效行必须在运行前检查里明确选择包含或排除（写入 `config.membership.excludedLineNumbers`，不静默丢弃）；无效行不参与。权重 >0 的全缺失视角不能运行（提示设置权重 0 或改字段）。没有文档形态字段時界面只提示“无法保证分开相关类别”，不会凭空生成文档形态信息。实际运行详情用 `truncation.rows` 逐行暴露字符/token 截断，不再只有聚合数。
 - 嵌入/UMAP/坐标数组以 JSON 存在本地缓存（体积大于二进制格式，但便于后续票读取与排查）；大数组不会发给浏览器列表接口。缓存暂无淘汰/清理 UI，可按 `data/cache/` 目录手工清理（内容寻址、可重建）。
 - HDBSCAN 参数变更/随机种子相同并不保证极小样本下的簇稳定；运行记录保存了 request/effective 参数与库版本以便追溯。`probabilities_` 是成员强度，不是校准概率。
 - 票 02 的浏览器页面通过 Next 构建、组件类型检查与假服务/Sse 路由测试验证；完整的“真实浏览器从导入到测试结果页”验收已由票 06 用真实本地 Qwen 完成（[docs/e2e-acceptance.md](e2e-acceptance.md)）。真实 Qwen 烟雾测试走真实服务与 Node 编排（不经过浏览器），是浏览器验收的补充。

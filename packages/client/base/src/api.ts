@@ -21,6 +21,8 @@ import type {
   PredictorSummary,
   RunDetail,
   RunListResponse,
+  RunPreflightReport,
+  RunPreflightRequest,
   RunRecord,
   RunResponse,
   RunReviewResponse,
@@ -98,6 +100,13 @@ export async function apiRetryRun(id: string): Promise<RunDetail> {
   return body.run;
 }
 
+export async function apiCancelRun(id: string): Promise<RunDetail> {
+  const body = await httpJson<RunResponse>(`/api/runs/${encodeURIComponent(id)}/cancel`, {
+    method: 'POST',
+  });
+  return body.run;
+}
+
 export async function apiGetRunReview(id: string): Promise<RunReviewView> {
   const body = await httpJson<RunReviewResponse>(
     `/api/runs/${encodeURIComponent(id)}/review`,
@@ -140,6 +149,13 @@ export async function apiGetEffectiveLabels(id: string): Promise<EffectiveLabels
 
 export async function apiPreviewRunViews(input: ViewPreviewRequest): Promise<ViewPreviewResponse> {
   return httpJson<ViewPreviewResponse>('/api/runs/preview', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function apiPreflightRun(input: RunPreflightRequest): Promise<RunPreflightReport> {
+  return httpJson<RunPreflightReport>('/api/runs/preflight', {
     method: 'POST',
     body: JSON.stringify(input),
   });

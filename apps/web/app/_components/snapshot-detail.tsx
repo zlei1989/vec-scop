@@ -44,10 +44,15 @@ function StatsStrip({ snapshot }: { snapshot: Snapshot }) {
       warn: stats.duplicateBusinessIdGroups > 0,
     },
     { label: '发现字段', value: formatNumber(stats.fieldCount), warn: false },
+    {
+      label: '记录级提示',
+      value: formatNumber(stats.flaggedRecordCount),
+      warn: stats.flaggedRecordCount > 0,
+    },
   ];
 
   return (
-    <dl className="grid grid-cols-2 gap-x-5 gap-y-4 rounded-xl border border-border-subtle bg-background/70 px-4 py-4 sm:grid-cols-3 lg:grid-cols-5">
+    <dl className="grid grid-cols-2 gap-x-5 gap-y-4 rounded-xl border border-border-subtle bg-background/70 px-4 py-4 sm:grid-cols-3 lg:grid-cols-6">
       {items.map((item) => (
         <div key={item.label} className="min-w-0">
           <dt className="text-[12px] leading-5 text-muted-foreground">{item.label}</dt>
@@ -66,14 +71,14 @@ function StatsStrip({ snapshot }: { snapshot: Snapshot }) {
 }
 
 function ValidationPanel({ snapshot }: { snapshot: Snapshot }) {
-  const { invalidLines, duplicateBusinessIds } = snapshot.validation;
+  const { invalidLines, duplicateBusinessIds, recordFindings } = snapshot.validation;
 
-  if (invalidLines.length === 0 && duplicateBusinessIds.length === 0) {
+  if (invalidLines.length === 0 && duplicateBusinessIds.length === 0 && recordFindings.length === 0) {
     return (
       <EmptyState
         icon={ShieldCheck}
         title="校验通过"
-        description="所有行都是有效的 JSON 对象，也没有重复的业务 ID。这份快照已准备好供后续步骤使用。"
+        description="所有行都是有效的 JSON 对象，没有重复的业务 ID，也没有记录级空文本/超长文本提示。这份快照已准备好供后续步骤使用。"
       />
     );
   }
@@ -168,6 +173,61 @@ function ValidationPanel({ snapshot }: { snapshot: Snapshot }) {
                       {group.lineNumbers.join('、')}
                     </td>
                     <td className="px-3 py-2 tabular-nums">{group.lineNumbers.length}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="record-findings-title">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <h3 id="record-findings-title" className="text-[13px] font-semibold text-foreground">
+            记录级校验提示
+            <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">
+              {formatNumber(recordFindings.length)}
+            </span>
+          </h3>
+          <p className="text-[12px] text-muted-foreground">
+            仍是有效记录；是否参与运行由运行前检查与用户选择决定，不自动排除
+          </p>
+        </div>
+        {recordFindings.length === 0 ? (
+          <p className="rounded-xl border border-border-subtle bg-background/60 px-3.5 py-3 text-[13px] text-muted-foreground">
+            没有全字段为空或叶子字段超过 2000 字符的记录。
+          </p>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-border-subtle">
+            <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
+              <thead className="bg-background/70 text-[12px] text-muted-foreground">
+                <tr>
+                  <th className="w-20 px-3 py-2 font-medium">行号</th>
+                  <th className="w-32 px-3 py-2 font-medium">问题</th>
+                  <th className="w-36 px-3 py-2 font-medium">字段</th>
+                  <th className="px-3 py-2 font-medium">说明</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recordFindings.map((finding, index) => (
+                  <tr
+                    key={`${finding.lineNumber}-${finding.kind}-${finding.field ?? ''}-${index}`}
+                    className="border-t border-border-subtle align-top"
+                  >
+                    <td className="px-3 py-2 tabular-nums text-muted-foreground">
+                      {finding.lineNumber}
+                    </td>
+                    <td className="px-3 py-2">
+                      <Badge tone="warning">
+                        {finding.kind === 'empty-record' ? '全字段为空' : '超长文本'}
+                      </Badge>
+                    </td>
+                    <td className="px-3 py-2">
+                      <code className="break-all font-mono text-[12px] text-foreground">
+                        {finding.field ?? '—'}
+                      </code>
+                    </td>
+                    <td className="px-3 py-2 leading-5 text-muted-foreground">{finding.message}</td>
                   </tr>
                 ))}
               </tbody>

@@ -30,6 +30,7 @@ export {
   sha256Hex,
   snapshotContentDigest,
   viewEmbeddingCacheKey,
+  vectorMean,
   visualizationCacheKey,
 } from '@workbench/core';
 export type {

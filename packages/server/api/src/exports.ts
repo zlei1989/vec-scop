@@ -155,38 +155,12 @@ function buildAnnotations(args: {
   model: ExportModel | null;
 }): ExportAnnotations {
   const { run, snapshot, record, assignment, suggestion, model } = args;
-  if (!assignment) {
-    // 当前产品运行包含快照的全部有效记录；这里只对未来可能的分批运行防御。
-    return ExportAnnotationsSchema.parse({
-      schemaVersion: EXPORT_SCHEMA_VERSION,
-      kind: EXPORT_KIND,
-      snapshotId: snapshot.id,
-      snapshotFilename: snapshot.filename ?? null,
-      snapshotContentDigest: run.snapshot.contentDigest,
-      runId: run.id,
-      runCreatedAt: run.createdAt,
-      runUpdatedAt: run.updatedAt,
-      runRevision: run.revision,
-      runStatus: run.status,
-      sourceLineNumber: record.lineNumber,
-      businessId: record.businessId,
-      inRun: false,
-      clusterId: null,
-      subgroupId: null,
-      labelId: null,
-      labelName: null,
-      labelSource: 'none',
-      labelStatus: 'unlabeled',
-      overridden: false,
-      explicitlyUnclassified: false,
-      noise: false,
-      suggestion: null,
-      model,
-    });
-  }
-  const noise = assignment.clusterId === -1;
-  const labelSource: ExportLabelSource = assignment.source;
-  const labelStatus = labelStatusOf(assignment, suggestion, noise);
+  const inRun = assignment !== null;
+  const noise = assignment !== null && assignment.clusterId === -1;
+  const labelSource: ExportLabelSource = assignment?.source ?? 'none';
+  const labelStatus: ExportLabelStatus = assignment
+    ? labelStatusOf(assignment, suggestion, noise)
+    : 'unlabeled';
   return ExportAnnotationsSchema.parse({
     schemaVersion: EXPORT_SCHEMA_VERSION,
     kind: EXPORT_KIND,
@@ -200,15 +174,15 @@ function buildAnnotations(args: {
     runStatus: run.status,
     sourceLineNumber: record.lineNumber,
     businessId: record.businessId,
-    inRun: true,
-    clusterId: assignment.clusterId,
-    subgroupId: assignment.subgroupId,
-    labelId: assignment.labelId,
-    labelName: assignment.labelName,
+    inRun,
+    clusterId: assignment?.clusterId ?? null,
+    subgroupId: assignment?.subgroupId ?? null,
+    labelId: assignment?.labelId ?? null,
+    labelName: assignment?.labelName ?? null,
     labelSource,
     labelStatus,
-    overridden: assignment.overridden,
-    explicitlyUnclassified: assignment.explicitlyUnclassified,
+    overridden: assignment?.overridden ?? false,
+    explicitlyUnclassified: assignment?.explicitlyUnclassified ?? false,
     noise,
     suggestion: labelStatus === 'suggestion-only' ? suggestion : null,
     model,

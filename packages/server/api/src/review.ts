@@ -49,6 +49,7 @@ import {
 } from '@workbench/contracts';
 import {
   buildViewText,
+  cosineSimilarity,
   getDataDir,
   normalizeVector,
   readCacheArtifact,
@@ -57,6 +58,7 @@ import {
   readSnapshot,
   writeReviewState,
   createEmptyReviewState,
+  vectorMean,
   type BuiltViewText,
 } from '@workbench/core';
 import type {
@@ -204,19 +206,6 @@ function previewOf(text: string): string {
   return collapsed.length > PREVIEW_LENGTH ? `${collapsed.slice(0, PREVIEW_LENGTH - 1)}…` : collapsed;
 }
 
-function meanDistance(values: number[][]): number[] | null {
-  if (values.length === 0) return null;
-  const dimension = values[0]?.length ?? 0;
-  if (dimension === 0) return null;
-  const centroid = new Array<number>(dimension).fill(0);
-  for (const row of values) {
-    if (row.length !== dimension) return null;
-    for (let i = 0; i < dimension; i += 1) centroid[i] = centroid[i]! + row[i]!;
-  }
-  for (let i = 0; i < dimension; i += 1) centroid[i] = centroid[i]! / values.length;
-  return centroid;
-}
-
 function distance(a: readonly number[], b: readonly number[]): number {
   if (a.length !== b.length) return Number.NaN;
   let sum = 0;
@@ -236,7 +225,7 @@ function clusterDistances(ctx: ReviewContext, clusterId: number): Map<number, nu
       linesWithCoords.push(lineNumber);
     }
   }
-  const centroid = meanDistance(rows);
+  const centroid = vectorMean(rows);
   for (const lineNumber of members) {
     if (!centroid) {
       result.set(lineNumber, null);
@@ -249,32 +238,6 @@ function clusterDistances(ctx: ReviewContext, clusterId: number): Map<number, nu
 }
 
 /** ---------- 票 04：加权嵌入、种子拆分、子组与保护对 ---------- */
-
-function cosineSimilarity(a: readonly number[], b: readonly number[]): number {
-  if (a.length !== b.length || a.length === 0) return Number.NaN;
-  let dot = 0;
-  let normA = 0;
-  let normB = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    dot += a[i]! * b[i]!;
-    normA += a[i]! * a[i]!;
-    normB += b[i]! * b[i]!;
-  }
-  const denominator = Math.sqrt(normA * normB);
-  return denominator > 0 ? dot / denominator : Number.NaN;
-}
-
-function vectorMean(vectors: readonly number[][]): number[] | null {
-  if (vectors.length === 0) return null;
-  const dimension = vectors[0]!.length;
-  if (dimension === 0) return null;
-  const mean = new Array<number>(dimension).fill(0);
-  for (const vector of vectors) {
-    if (vector.length !== dimension) return null;
-    for (let i = 0; i < dimension; i += 1) mean[i] = mean[i]! + vector[i]!;
-  }
-  return mean.map((value) => value / vectors.length);
-}
 
 interface CombinedVectorIndex {
   cacheKey: string;
@@ -434,7 +397,7 @@ function computeSplit(
   }) as [number[], number[]];
 
   const separation = cosineSimilarity(centroids[0], centroids[1]);
-  if (!Number.isFinite(separation) || separation >= 1 - 1e-9) {
+  if (separation === null || separation >= 1 - 1e-9) {
     throw new ServiceError(
       'VALIDATION',
       '两侧种子的加权嵌入几乎相同，无法给出可区分的分组；请改选种子，或调整文本视角权重后重新运行。',
@@ -453,16 +416,15 @@ function computeSplit(
         `簇 ${parsed.clusterId} 的成员行 ${line} 缺少加权嵌入向量，无法按种子分组；请重试运行并确保嵌入阶段完成。`,
       );
     }
-    const pair: [number, number] = [
-      cosineSimilarity(centroids[0], vector),
-      cosineSimilarity(centroids[1], vector),
-    ];
-    if (!Number.isFinite(pair[0]) || !Number.isFinite(pair[1])) {
+    const similarity0 = cosineSimilarity(centroids[0], vector);
+    const similarity1 = cosineSimilarity(centroids[1], vector);
+    if (similarity0 === null || similarity1 === null) {
       throw new ServiceError(
         'CONFLICT',
         `簇 ${parsed.clusterId} 的成员行 ${line} 的加权嵌入无效（范数为 0 或非有限值），无法分组。`,
       );
     }
+    const pair: [number, number] = [similarity0, similarity1];
     similarityCache.set(line, pair);
   }
   const sideOf = new Map<number, 0 | 1>();
@@ -634,9 +596,11 @@ function computeEffectiveAssignments(
  * 1. `anchor-mismatch`：锚点行不再是其声明的已确认标签（或不在本次运行里）；
  * 2. `subgroup-mixed`：某个生效子组同时包含 A、B 两侧的锚点；
  * 3. `cluster-mixed`：某个簇中未被任何生效子组覆盖的成员同时包含 A、B 两侧的锚点（未拆分）；
- * 4. `row-contradiction`：某行被人工覆写为 A（或 B），但它所属的簇/子组标签是另一边。
+ * 4. `row-contradiction`：某行被人工覆写为 A（或 B），但它所属的簇/子组标签是另一边；
+ *    这是非锚点的行级警告（severity='warning'），不单独增加发布阻断。
  *
- * 只要存在任一冲突，`blocking` 就是 true；没有冲突才是「保护约束已生效」。
+ * 只有 `cluster-mixed`、`subgroup-mixed`、`anchor-mismatch` 是 blocking。
+ * 没有 blocking 冲突才是「保护约束已生效」。
  */
 function buildProtectionReport(ctx: ReviewContext, state: ReviewState): ProtectionReport {
   const runState = state.runs[ctx.run.id];
@@ -671,12 +635,19 @@ function buildProtectionReport(ctx: ReviewContext, state: ReviewState): Protecti
       resolutions: ProtectionResolution[];
     }): void => {
       const lineNumbers = [...new Set(input.lineNumbers)].sort((left, right) => left - right);
+      const severity: ProtectionConflict['severity'] =
+        input.kind === 'cluster-mixed' ||
+        input.kind === 'subgroup-mixed' ||
+        input.kind === 'anchor-mismatch'
+          ? 'blocking'
+          : 'warning';
       const conflict: ProtectionConflict = {
         id: `conf_${pair.id}_${input.kind}_${input.clusterId ?? 'x'}_${
           input.subgroupId ?? 'x'
         }_${lineNumbers.join('_')}`,
         pairId: pair.id,
         kind: input.kind,
+        severity,
         message: input.message,
         clusterId: input.clusterId,
         subgroupId: input.subgroupId,
@@ -801,6 +772,12 @@ function buildProtectionReport(ctx: ReviewContext, state: ReviewState): Protecti
       updatedAt: pair.updatedAt,
       note: pair.note,
       conflictIds: pairConflicts.map((conflict) => conflict.id),
+      blockingConflictIds: pairConflicts
+        .filter((conflict) => conflict.severity === 'blocking')
+        .map((conflict) => conflict.id),
+      warningIds: pairConflicts
+        .filter((conflict) => conflict.severity === 'warning')
+        .map((conflict) => conflict.id),
     });
   }
 
@@ -838,7 +815,7 @@ function buildProtectionReport(ctx: ReviewContext, state: ReviewState): Protecti
     checkedAt: nowIso(),
     pairs,
     conflicts,
-    blocking: conflicts.length > 0,
+    blocking: conflicts.some((conflict) => conflict.severity === 'blocking'),
     confirmedRowCount: confirmed.length,
     confirmedLabelCount: confirmedLabelIds.size,
     anchorSuggestions,
@@ -1451,8 +1428,9 @@ export function getProtectionReport(runId: string): ProtectionReport {
 }
 
 /**
- * 票 04 给 05 的发布门禁：没有已确认标签，或任一保护对冲突（混簇 / 混子组 / 锚点失配 / 行覆写矛盾）
- * 时 allowed=false。05 还需在此之后追加自己的「分类器对锚点的预测是否正确」检查。
+ * 票 04 给 05 的发布门禁：没有已确认标签，或存在 blocking 保护冲突
+ * （混簇 / 混子组 / 锚点失配）时 allowed=false。row-contradiction 只作为警告，
+ * 不额外阻断发布。05 还需在此之后追加自己的「分类器对锚点的预测是否正确」检查。
  */
 export function getPublishGate(runId: string): PublishGate {
   const protection = getProtectionReport(runId);
@@ -1467,6 +1445,7 @@ export function getPublishGate(runId: string): PublishGate {
     });
   }
   for (const conflict of protection.conflicts) {
+    if (conflict.severity !== 'blocking') continue;
     blockers.push({
       code: 'protected-pair-conflict',
       message: conflict.message,
@@ -1874,6 +1853,97 @@ function createLabelAndAcceptAction(
     at,
     '手工命名并接受',
   );
+}
+
+/**
+ * 编辑已有标签必须按稳定 ID 定位。名称只用于「创建/接受一个新名称」时的复用判断；
+ * 改名不能变成新建另一个标签，否则其他簇、子组、覆写和保护对锚点会被分叉到旧 ID。
+ */
+function updateLabelAction(
+  ctx: ReviewContext,
+  state: ReviewState,
+  action: { labelId: string; label: LabelDraft; note?: string },
+): void {
+  const label = state.labels.find((candidate) => candidate.id === action.labelId);
+  if (!label) throw new ServiceError('NOT_FOUND', `标签不存在：${action.labelId}`);
+  const draft = LabelDraftSchema.parse(action.label);
+  const collision = state.labels.find(
+    (candidate) =>
+      candidate.id !== label.id &&
+      normalizeLabelName(candidate.name) === normalizeLabelName(draft.name),
+  );
+  if (collision) {
+    throw new ServiceError(
+      'CONFLICT',
+      `已存在同名标签「${collision.name}」（${collision.id}）。改名会与现有标签冲突；请先给其中一个标签使用不同名称。`,
+    );
+  }
+  const changed =
+    label.name !== draft.name ||
+    label.definition !== draft.definition ||
+    !sameStringList(label.includeWhen, draft.includeWhen) ||
+    !sameStringList(label.excludeWhen, draft.excludeWhen);
+  if (!changed) return;
+  const previousName = label.name;
+  const at = nowIso();
+  const note = normalizeNote(action.note);
+  label.name = draft.name;
+  label.definition = draft.definition;
+  label.includeWhen = [...draft.includeWhen];
+  label.excludeWhen = [...draft.excludeWhen];
+  label.updatedAt = at;
+  appendAudit(state, {
+    snapshotId: ctx.run.snapshot.id,
+    runId: ctx.run.id,
+    clusterId: null,
+    lineNumber: null,
+    action: 'label-updated',
+    labelId: label.id,
+    note,
+    summary:
+      previousName === label.name
+        ? `更新标签「${label.name}」的定义/条件（标签 ID 与所有引用保持不变）`
+        : `将标签「${previousName}」改名为「${label.name}」，并更新定义/条件（标签 ID 与所有引用保持不变）`,
+    at,
+  });
+}
+
+function updateSubgroupLabelAction(
+  ctx: ReviewContext,
+  state: ReviewState,
+  runState: RunReviewState,
+  action: { subgroupId: string; labelId: string; note?: string },
+): void {
+  const subgroup = state.subgroups.find((candidate) => candidate.id === action.subgroupId);
+  if (!subgroup) throw new ServiceError('NOT_FOUND', `复核子组不存在：${action.subgroupId}`);
+  if (!runState.subgroupIds.includes(subgroup.id)) {
+    throw new ServiceError(
+      'CONFLICT',
+      `复核子组 ${subgroup.id} 不在当前运行生效的划分中，不能在这里改标签。`,
+    );
+  }
+  const label = state.labels.find((candidate) => candidate.id === action.labelId);
+  if (!label) throw new ServiceError('NOT_FOUND', `标签不存在：${action.labelId}`);
+  if (subgroup.labelId === label.id) {
+    throw new ServiceError('VALIDATION', `复核子组 ${subgroup.id} 已经绑定了标签「${label.name}」。`);
+  }
+  const at = nowIso();
+  const note = normalizeNote(action.note);
+  const previousName = labelNameInState(state, subgroup.labelId);
+  subgroup.labelId = label.id;
+  subgroup.updatedAt = at;
+  runState.updatedAt = at;
+  appendAudit(state, {
+    snapshotId: ctx.run.snapshot.id,
+    runId: ctx.run.id,
+    clusterId: subgroup.originClusterId,
+    lineNumber: null,
+    action: 'subgroup-label-updated',
+    labelId: label.id,
+    note,
+    summary: `将复核子组 ${subgroup.id}（${subgroup.lineNumbers.length} 条）的标签从「${previousName}」改为「${label.name}」；行级覆写仍优先于子组标签。`,
+    at,
+  });
 }
 
 function lineRecordCluster(ctx: ReviewContext, lineNumber: number): number | null {
@@ -2401,6 +2471,12 @@ export async function applyReviewAction(
       changed = true;
       break;
     }
+    case 'update-label': {
+      requireClustering(ctx);
+      updateLabelAction(ctx, state, action);
+      changed = true;
+      break;
+    }
     case 'override-row': {
       requireClustering(ctx);
       overrideRowAction(ctx, state, action);
@@ -2430,6 +2506,12 @@ export async function applyReviewAction(
         throw new ServiceError('NOT_FOUND', `当前运行中不存在非噪声簇 ${action.clusterId}。`);
       }
       applySplitAction(ctx, state, runState, action.clusterId, action);
+      changed = true;
+      break;
+    }
+    case 'update-subgroup-label': {
+      requireClustering(ctx);
+      updateSubgroupLabelAction(ctx, state, runState, action);
       changed = true;
       break;
     }

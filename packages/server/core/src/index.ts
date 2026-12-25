@@ -1,5 +1,6 @@
 export * from './paths';
 export * from './fs-safe';
+export * from './immutable-json';
 export * from './jsonl';
 export * from './fields';
 export * from './snapshots';

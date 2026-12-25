@@ -2,8 +2,10 @@ import {
   buildViewText,
   cacheKeyOf,
   combineWeightedVectors,
+  cosineSimilarity,
   normalizeVector,
   snapshotContentDigest,
+  vectorMean,
   viewEmbeddingCacheKey,
 } from '@workbench/api';
 import { describe, expect, it } from 'vitest';
@@ -94,6 +96,29 @@ describe('视角加权组合向量', () => {
   it('normalizeVector 输出单位向量并拒绝零向量', () => {
     expect(normalizeVector([3, 4])).toEqual([0.6, 0.8]);
     expect(() => normalizeVector([0, 0])).toThrow(/范数/);
+  });
+});
+
+describe('共享向量数学（预测打分与种子拆分共用）', () => {
+  it('余弦相似度对空、维度不一致、零向量与非有限输入统一返回 null', () => {
+    expect(cosineSimilarity([1, 0], [1, 0])).toBe(1);
+    expect(cosineSimilarity([1, 0], [0, 1])).toBe(0);
+    expect(cosineSimilarity([1, 0], [-1, 0])).toBe(-1);
+    expect(cosineSimilarity([], [])).toBeNull();
+    expect(cosineSimilarity([1, 0], [1, 0, 0])).toBeNull();
+    expect(cosineSimilarity([0, 0], [1, 0])).toBeNull();
+    expect(cosineSimilarity([1, Number.NaN], [1, 0])).toBeNull();
+    expect(cosineSimilarity([1, Number.POSITIVE_INFINITY], [1, 0])).toBeNull();
+  });
+
+  it('质心平均保持维度；空、零维、维度不一致或非有限向量统一返回 null', () => {
+    expect(vectorMean([[1, 2], [3, 4]])).toEqual([2, 3]);
+    expect(vectorMean([[1, 2]])).toEqual([1, 2]);
+    expect(vectorMean([])).toBeNull();
+    expect(vectorMean([[]])).toBeNull();
+    expect(vectorMean([[1, 2], [3]])).toBeNull();
+    expect(vectorMean([[1, Number.NaN], [3, 4]])).toBeNull();
+    expect(vectorMean([[1, Number.POSITIVE_INFINITY]])).toBeNull();
   });
 });
 

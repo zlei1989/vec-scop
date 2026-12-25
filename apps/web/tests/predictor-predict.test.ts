@@ -59,7 +59,12 @@ const WEATHER_FIELDS = { body: WEATHER_QUERY, kind: '天气' };
 describe('票 05：在线预测（冻结分类器 + 同一文本视角/嵌入/权重）', () => {
   it('三状态：classified / ambiguous / unknown；候选排序、匹配分、gap、最多 3 条证据、版本与时间', async () => {
     const { predictor } = await publishStandard();
-    expect(predictor.thresholds).toMatchObject({ acceptThreshold: 0.5, minGap: 0.5, provisional: false });
+    expect(predictor.thresholds).toMatchObject({
+      acceptThreshold: 0.5,
+      minGap: 0.5,
+      provisional: true,
+      source: 'training-loo-diagnostic',
+    });
 
     const high = await predictViaRoute(predictor.id, HIGH_FIELDS);
     expect(high.status).toBe(201);
@@ -100,7 +105,7 @@ describe('票 05：在线预测（冻结分类器 + 同一文本视角/嵌入/�
     expect(highRecord.prediction).toMatchObject({
       acceptThreshold: 0.5,
       minGap: 0.5,
-      provisional: false,
+      provisional: true,
       protectedPairWarning: null,
     });
     expect(highRecord.prediction.evidence).toHaveLength(3);

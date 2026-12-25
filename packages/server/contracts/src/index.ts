@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SnapshotRecordFindingSchema } from './runs';
 
 /** 共享契约：浏览器、Next 路由和服务层只通过这里描述的数据形状交互。 */
 
@@ -7,6 +8,7 @@ export * from './runs';
 export * from './review';
 export * from './predictors';
 export * from './audit';
+export * from './audit-labels';
 export * from './exports';
 
 export const JsonObjectSchema = z.record(z.string(), z.unknown());
@@ -61,6 +63,9 @@ export const SnapshotStatsSchema = z.object({
   nonObjectLines: z.number().int().nonnegative(),
   duplicateBusinessIdGroups: z.number().int().nonnegative(),
   duplicateBusinessIdRecords: z.number().int().nonnegative(),
+  emptyRecordCount: z.number().int().nonnegative().default(0),
+  overlongRecordCount: z.number().int().nonnegative().default(0),
+  flaggedRecordCount: z.number().int().nonnegative().default(0),
   fieldCount: z.number().int().nonnegative(),
 });
 export type SnapshotStats = z.infer<typeof SnapshotStatsSchema>;
@@ -68,6 +73,8 @@ export type SnapshotStats = z.infer<typeof SnapshotStatsSchema>;
 export const ValidationReportSchema = z.object({
   invalidLines: z.array(InvalidLineSchema),
   duplicateBusinessIds: z.array(DuplicateBusinessIdSchema),
+  /** empty-record / overlong-text 等有效行的记录级发现，由运行前选择是否纳入。 */
+  recordFindings: z.array(SnapshotRecordFindingSchema).default([]),
 });
 export type ValidationReport = z.infer<typeof ValidationReportSchema>;
 

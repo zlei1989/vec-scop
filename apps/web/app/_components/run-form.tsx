@@ -2,6 +2,7 @@
 
 import {
   apiCreateRun,
+  apiPreflightRun,
   apiPreviewRunViews,
   useMlHealth,
 } from '@workbench/base';
@@ -10,6 +11,7 @@ import type {
   RunDetail,
   RunDevice,
   RunMetric,
+  RunPreflightReport,
   Snapshot,
   SnapshotSummary,
   ViewPreviewResponse,
@@ -68,6 +70,14 @@ const TITLE_FIELD_HINTS = [
   '分类',
   '类型',
 ];
+
+const PREFLIGHT_FINDING_LABELS: Record<string, string> = {
+  'empty-record': '全字段为空',
+  'overlong-text': '超长文本',
+  'missing-field': '缺字段',
+  'empty-view-text': '视角空文本',
+  'char-truncated': '字符截断',
+};
 
 export interface ViewDraftState {
   key: string;
@@ -359,6 +369,10 @@ export function RunForm({
   const [preview, setPreview] = useState<ViewPreviewResponse | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [preflight, setPreflight] = useState<RunPreflightReport | null>(null);
+  const [preflightLoading, setPreflightLoading] = useState(false);
+  const [preflightError, setPreflightError] = useState<string | null>(null);
+  const [excludedFlagged, setExcludedFlagged] = useState<Set<number>>(() => new Set());
   const [errors, setErrors] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -423,6 +437,64 @@ export function RunForm({
     };
   }, [snapshot.id, form.views, form.maxCharsPerView]);
 
+  // 运行前检查：缺字段 / 空文本 / 截断 / 记录级问题都基于当前所选字段与字符上限。
+  useEffect(() => {
+    let cancelled = false;
+    const viewPayload = form.views.map((view) => ({
+      name: view.name.trim(),
+      fields: view.fields,
+      weight: asNumber(view.weight),
+    }));
+    const maxChars = asNumber(form.maxCharsPerView);
+    const complete =
+      viewPayload.length > 0 &&
+      viewPayload.every(
+        (view) =>
+          view.name.length > 0 &&
+          view.fields.length > 0 &&
+          Number.isFinite(view.weight) &&
+          view.weight >= 0 &&
+          view.weight <= 100,
+      ) &&
+      Number.isInteger(maxChars) &&
+      maxChars >= 200 &&
+      maxChars <= 2000 &&
+      viewPayload.some((view) => view.weight > 0);
+    if (!complete) {
+      setPreflight(null);
+      setPreflightError(null);
+      setPreflightLoading(false);
+      return;
+    }
+    setPreflightLoading(true);
+    const timer = setTimeout(() => {
+      void apiPreflightRun({
+        snapshotId: snapshot.id,
+        views: viewPayload,
+        maxCharsPerView: maxChars,
+      })
+        .then((report) => {
+          if (cancelled) return;
+          setPreflight(report);
+          setPreflightError(null);
+          const flagged = new Set(report.flaggedLineNumbers);
+          setExcludedFlagged((current) => new Set([...current].filter((line) => flagged.has(line))));
+        })
+        .catch((error: unknown) => {
+          if (cancelled) return;
+          setPreflight(null);
+          setPreflightError(error instanceof Error ? error.message : '运行前检查失败。');
+        })
+        .finally(() => {
+          if (!cancelled) setPreflightLoading(false);
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [snapshot.id, form.views, form.maxCharsPerView]);
+
   const mlUnavailable = health ? !health.reachable || !health.health?.ok : false;
   const cudaUnavailable =
     form.device === 'cuda' && health?.health ? !health.health.cuda.available : false;
@@ -469,6 +541,12 @@ export function RunForm({
     setSubmitError(null);
     const built = buildRequest(form, snapshot);
     const nextErrors = [...built.errors];
+    const includedCount = snapshot.records.length - excludedFlagged.size;
+    if (built.request && built.request.hdbscan?.minClusterSize && built.request.hdbscan.minClusterSize > includedCount) {
+      nextErrors.push(
+        `HDBSCAN min_cluster_size（${built.request.hdbscan.minClusterSize}）不能大于当前选择参与运行的记录数（${includedCount}）。`,
+      );
+    }
     if (cudaUnavailable) {
       nextErrors.push(
         '当前 CUDA 不可用。请修复 GPU 环境，或明确把「计算设备」切换为 CPU（同一份本地模型，速度较慢）。系统不会静默降级。',
@@ -478,7 +556,10 @@ export function RunForm({
     if (nextErrors.length > 0 || !built.request) return;
     setSubmitting(true);
     try {
-      const created = await apiCreateRun(built.request);
+      const created = await apiCreateRun({
+        ...built.request,
+        membership: { excludedLineNumbers: [...excludedFlagged].sort((left, right) => left - right) },
+      });
       onCreated(created);
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : '创建运行失败。');
@@ -574,6 +655,106 @@ export function RunForm({
             <Alert tone="warning" title="所选 CUDA 当前不可用" className="mt-2.5">
               请修复 GPU 驱动/CUDA 环境，或明确切换到 CPU。系统不会静默降级到 CPU 或远程嵌入。
             </Alert>
+          ) : null}
+        </section>
+
+        <section className="border-t border-border-subtle pt-6">
+          <SectionHeading
+            title="运行前检查与参与记录"
+            description="按当前所选视角字段检查每条有效记录；带标记的有效行不会自动丢弃，必须在这里选择参与或明确排除，选择随运行持久化。"
+          />
+          {preflightLoading ? (
+            <p className="text-[12px] text-muted-foreground">正在检查字段缺失、空文本与截断…</p>
+          ) : null}
+          {preflightError ? (
+            <Alert tone="warning" className="mt-2">
+              运行前检查暂时不可用：{preflightError}
+            </Alert>
+          ) : null}
+          {preflight ? (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
+                <Badge tone="outline">有效记录 {preflight.recordCount}</Badge>
+                <Badge tone={preflight.flaggedLineNumbers.length > 0 ? 'warning' : 'success'}>
+                  预检标记 {preflight.flaggedLineNumbers.length} 行
+                </Badge>
+                <Badge tone="outline">
+                  本次将参与 {snapshot.records.length - excludedFlagged.size} 行
+                </Badge>
+                <span>每视角最多 {preflight.maxCharsPerView} 字符；token 截断由嵌入服务返回后另在运行页逐行显示。</span>
+              </div>
+              {preflight.flaggedLineNumbers.length === 0 ? (
+                <Alert tone="success">
+                  当前所选字段没有缺字段、空文本、超长或字符截断等预检发现；将运行全部有效记录。
+                </Alert>
+              ) : (
+                <>
+                  <Alert tone="warning" title={`发现 ${preflight.flaggedLineNumbers.length} 条带校验标记的有效行`}>
+                    它们仍然是有效记录。默认全部参与本次运行；取消勾选即明确排除该行（写入本次运行的
+                    membership.excludedLineNumbers）。排除不会删除来源记录或导出：导出里该行仍是原始的未标注记录
+                    （inRun=false）。
+                  </Alert>
+                  <ul className="space-y-1.5">
+                    {preflight.flaggedLineNumbers.map((lineNumber) => {
+                      const snapshotFindings = preflight.snapshotFindings.filter(
+                        (finding) => finding.lineNumber === lineNumber,
+                      );
+                      const viewFindings = preflight.views.flatMap((view) =>
+                        view.findings
+                          .filter((finding) => finding.lineNumber === lineNumber)
+                          .map((finding) => ({ ...finding, active: view.active })),
+                      );
+                      const included = !excludedFlagged.has(lineNumber);
+                      return (
+                        <li
+                          key={lineNumber}
+                          className="rounded-lg border border-border-subtle bg-background/55 px-3 py-2"
+                        >
+                          <label className="flex items-center gap-2 text-[12.5px] font-medium text-foreground">
+                            <input
+                              type="checkbox"
+                              className="size-3.5 accent-[var(--primary)]"
+                              checked={included}
+                              onChange={() =>
+                                setExcludedFlagged((current) => {
+                                  const next = new Set(current);
+                                  if (next.has(lineNumber)) next.delete(lineNumber);
+                                  else next.add(lineNumber);
+                                  return next;
+                                })
+                              }
+                            />
+                            行 {lineNumber} {included ? '参与本次运行' : '明确排除（不参与本次运行）'}
+                          </label>
+                          <ul className="mt-1 space-y-0.5 pl-5 text-[11.5px] leading-5 text-muted-foreground">
+                            {snapshotFindings.map((finding, index) => (
+                              <li key={`snapshot-${finding.kind}-${index}`}>
+                                <Badge tone="warning">
+                                  {PREFLIGHT_FINDING_LABELS[finding.kind] ?? finding.kind}
+                                </Badge>{' '}
+                                {finding.message}
+                              </li>
+                            ))}
+                            {viewFindings.map((finding, index) => (
+                              <li key={`view-${finding.viewIndex}-${finding.kind}-${finding.field ?? ''}-${index}`}>
+                                <Badge tone={finding.active ? 'warning' : 'neutral'}>
+                                  {PREFLIGHT_FINDING_LABELS[finding.kind] ?? finding.kind}
+                                </Badge>{' '}
+                                视角「{finding.viewName}」{finding.active ? '' : '（权重 0，不参与）'}：{finding.message}
+                              </li>
+                            ))}
+                          </ul>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </div>
+          ) : !preflightLoading && !preflightError ? (
+            <p className="text-[12px] text-muted-foreground">
+              填写完整视角名称、字段与合法权重后，这里会列出所有带校验标记的有效行及行号。
+            </p>
           ) : null}
         </section>
 
@@ -991,7 +1172,7 @@ export function RunForm({
             </Alert>
           ) : null}
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => void handleSubmit()} disabled={submitting || mlUnavailable}>
+            <Button onClick={() => void handleSubmit()} disabled={submitting || mlUnavailable || preflightLoading}>
               {submitting ? <Loader2 className="animate-spin" /> : <Play />}
               {submitting ? '正在创建…' : '启动聚类运行'}
             </Button>

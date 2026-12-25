@@ -5,6 +5,7 @@ import {
   AuditLogResponseSchema,
   SYSTEM_AUDIT_SCHEMA_VERSION,
   SystemAuditEventSchema,
+  auditActionLabel,
   type AuditLogCategory,
   type AuditLogEntry,
   type AuditLogResponse,
@@ -22,35 +23,6 @@ import { listReviewStates, listSystemAuditEvents, writeSystemAuditEvent } from '
  * 「设置变更 / 发布 / 测试 / 人工判定 / 纠错」五类跨对象事件，并在读取时合并。
  * 所有 detail 都由调用方显式给出，API Key 永远不会进入审计。
  */
-
-/** 复核审计动作的中文展示名（与复核页的徽标文案保持一致）。 */
-export const REVIEW_AUDIT_ACTION_LABELS: Record<string, string> = {
-  'samples-generated': '生成样本',
-  'samples-regenerated': '重新生成样本',
-  'sample-replaced': '调整样本',
-  'suggestion-requested': '请求建议',
-  'suggestion-succeeded': '建议成功',
-  'suggestion-failed': '建议失败',
-  'suggestion-rejected': '拒绝建议',
-  'label-created': '创建标签',
-  'label-updated': '更新标签',
-  'cluster-label-accepted': '接受簇标签',
-  'row-override-set': '设置行覆写',
-  'row-override-cleared': '清除行覆写',
-  'split-applied': '应用种子拆分',
-  'protected-pair-created': '建立保护对',
-  'protected-pair-updated': '更换保护对锚点',
-  'protected-pair-removed': '撤回保护对',
-  'subgroups-carried': '继承复核子组',
-};
-
-export const SYSTEM_AUDIT_ACTION_LABELS: Record<SystemAuditAction, string> = {
-  'settings-updated': '更新 LLM 设置',
-  'predictor-published': '发布预测版本',
-  'test-recorded': '记录一次测试',
-  'test-feedback-recorded': '记录人工判定',
-  'correction-created': '进入纠错池',
-};
 
 export interface AppendSystemAuditInput {
   category: SystemAuditCategory;
@@ -106,7 +78,7 @@ function reviewEntry(event: AuditEvent): AuditLogEntry {
     at: event.at,
     category: 'review',
     action: event.action,
-    actionLabel: REVIEW_AUDIT_ACTION_LABELS[event.action] ?? event.action,
+    actionLabel: auditActionLabel(event.action),
     snapshotId: event.snapshotId,
     runId: event.runId,
     predictorId: null,
@@ -128,7 +100,7 @@ function systemEntry(event: SystemAuditEvent): AuditLogEntry {
     at: event.at,
     category: event.category,
     action: event.action,
-    actionLabel: SYSTEM_AUDIT_ACTION_LABELS[event.action] ?? event.action,
+    actionLabel: auditActionLabel(event.action),
     snapshotId: event.snapshotId,
     runId: event.runId,
     predictorId: event.predictorId,

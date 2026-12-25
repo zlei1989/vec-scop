@@ -107,16 +107,18 @@ describe('票 05：发布不可变预测版本（公开 API 路由）', () => {
       candidateLimit: 3,
       evidenceLimit: 3,
     });
-    // 受控向量：同标签留一匹配分 1.0，跨标签 0 → 阈值 0.5、最小间隔 1.0×0.5 余量 = 0.5，由留一验证校准
+    // 受控向量：同标签留一诊断匹配分 1.0，跨标签 0 → 暂定数值阈值 0.5、最小间隔 0.5；
+    // 这些样本都属于训练集，不是独立验证，因此 provisional 必须为 true。
     expect(predictor.thresholds).toMatchObject({
       acceptThreshold: 0.5,
       minGap: 0.5,
-      provisional: false,
-      source: 'loo-validation',
-      reason: null,
+      provisional: true,
+      source: 'training-loo-diagnostic',
     });
+    expect(predictor.thresholds.reason).toContain('不是独立验证');
     expect(predictor.validation).toMatchObject({
       method: 'leave-one-out',
+      independent: false,
       evaluatedCount: 6,
       correctTop1Count: 6,
       accuracy: 1,
@@ -158,7 +160,7 @@ describe('票 05：发布不可变预测版本（公开 API 路由）', () => {
       runId: run.id,
       labelCount: 2,
       trainingRowCount: 6,
-      provisional: false,
+      provisional: true,
       acceptThreshold: 0.5,
       minGap: 0.5,
       labelNames: ['支付产品资料', '支付项目开发'],
