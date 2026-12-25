@@ -508,6 +508,13 @@ def embed(request: EmbedRequest) -> dict[str, Any]:
                 raise RuntimeError(f"模型返回了意外的嵌入形状：{array.shape}")
             if not np.isfinite(array).all():
                 raise RuntimeError("模型返回了非有限的嵌入值")
+            # BF16 的 normalize_embeddings 在低精度下只做到近似归一化（实测范数偏差可达 1e-3 以上）。
+            # 为了让每个视角嵌入严格满足规格里的 L2 归一化（也是组合向量公式的前提），
+            # 在这里用更高的 float64 精度再归一化一次后回到 float32。
+            norms = np.linalg.norm(array.astype(np.float64), axis=1, keepdims=True)
+            if not np.isfinite(norms).all() or np.any(norms <= 1e-12):
+                raise RuntimeError("模型返回了零向量或非法范数")
+            array = (array.astype(np.float64) / norms).astype(np.float32)
             return {
                 "vectors": array.tolist(),
                 "dimension": int(array.shape[1]),
