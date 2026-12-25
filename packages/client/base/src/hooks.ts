@@ -5,6 +5,7 @@ import type {
   MlHealthView,
   RunDetail,
   RunRecord,
+  RunReviewView,
   Snapshot,
   SnapshotSummary,
   RunStreamPayload,
@@ -14,6 +15,7 @@ import {
   apiGetLlmSettings,
   apiGetMlHealth,
   apiGetRun,
+  apiGetRunReview,
   apiGetSnapshot,
   apiListRuns,
   apiListSnapshots,
@@ -24,6 +26,7 @@ export const snapshotsKey = 'api:snapshots';
 export const llmSettingsKey = 'api:settings:llm';
 export const runsKey = 'api:runs';
 export const mlHealthKey = 'api:ml:health';
+export const runReviewKey = (id: string) => ['api:run-review', id] as const;
 
 const isActiveRun = (run: { status: string } | undefined | null): boolean =>
   run?.status === 'queued' || run?.status === 'running';
@@ -66,6 +69,22 @@ export function useRun(id: string | null | undefined, fallbackData?: RunDetail) 
       fallbackData,
       refreshInterval: (latest) => (isActiveRun(latest) ? 3000 : 0),
     },
+  );
+}
+
+/**
+ * 运行复核视图：簇样本、LLM 建议草稿、确认标签、行级覆写、标签体系与审计。
+ * 不轮询；页面上的复核动作会把响应里的完整 review 写回 SWR（mutate）。
+ */
+export function useRunReview(
+  id: string | null | undefined,
+  enabled = true,
+  fallbackData?: RunReviewView,
+) {
+  return useSWR<RunReviewView>(
+    id && enabled ? runReviewKey(id) : null,
+    () => apiGetRunReview(id as string),
+    { fallbackData, shouldRetryOnError: false },
   );
 }
 
