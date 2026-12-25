@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@workbench/contracts": "workspace:*",
-    "@workbench/core": "workspace:*"
+    "@workbench/core": "workspace:*",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

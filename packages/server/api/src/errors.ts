@@ -1,4 +1,9 @@
-export type ServiceErrorCode = 'VALIDATION' | 'NOT_FOUND' | 'CONFLICT' | 'INTERNAL';
+export type ServiceErrorCode =
+  | 'VALIDATION'
+  | 'NOT_FOUND'
+  | 'CONFLICT'
+  | 'UNAVAILABLE'
+  | 'INTERNAL';
 
 export class ServiceError extends Error {
   constructor(
@@ -19,6 +24,8 @@ export function httpStatusOf(code: ServiceErrorCode): number {
       return 404;
     case 'CONFLICT':
       return 409;
+    case 'UNAVAILABLE':
+      return 503;
     default:
       return 500;
   }
