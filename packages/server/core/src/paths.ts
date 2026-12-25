@@ -37,3 +37,39 @@ export function getSnapshotFile(id: string, dataDir = getDataDir()): string {
 export function getLlmSettingsFile(dataDir = getDataDir()): string {
   return join(dataDir, 'llm-settings.json');
 }
+
+export function getRunsDir(dataDir = getDataDir()): string {
+  return join(dataDir, 'runs');
+}
+
+export function getRunDir(id: string, dataDir = getDataDir()): string {
+  return join(getRunsDir(dataDir), id);
+}
+
+export function getRunFile(id: string, dataDir = getDataDir()): string {
+  return join(getRunDir(id, dataDir), 'run.json');
+}
+
+/** 内容寻址缓存：data/cache/<制品类型>/<cacheKey>.json。 */
+export function getCacheDir(dataDir = getDataDir()): string {
+  return join(dataDir, 'cache');
+}
+
+export function getCacheArtifactFile(
+  kind: string,
+  cacheKey: string,
+  dataDir = getDataDir(),
+): string {
+  if (!/^[a-z-]+$/.test(kind) || !/^[a-f0-9]{32}$/.test(cacheKey)) {
+    throw new Error('非法的缓存制品路径参数');
+  }
+  return join(getCacheDir(dataDir), kind, `${cacheKey}.json`);
+}
+
+/** 相对数据目录的 POSIX 路径，持久化到运行记录中供后续票定位。 */
+export function cacheArtifactRelativePath(kind: string, cacheKey: string): string {
+  if (!/^[a-z-]+$/.test(kind) || !/^[a-f0-9]{32}$/.test(cacheKey)) {
+    throw new Error('非法的缓存制品路径参数');
+  }
+  return `cache/${kind}/${cacheKey}.json`;
+}

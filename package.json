@@ -4,7 +4,10 @@
   "type": "module",
   "packageManager": "pnpm@12.4.2",
   "scripts": {
-    "dev": "pnpm --filter @workbench/web dev",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "pnpm --filter @workbench/web dev",
+    "dev:ml": "node scripts/ml-service.mjs",
+    "ml:stop": "node scripts/ml-stop.mjs",
     "build": "pnpm --filter @workbench/web build",
     "start": "pnpm --filter @workbench/web start",
     "typecheck": "pnpm -r --parallel typecheck",
