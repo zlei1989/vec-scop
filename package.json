@@ -1,0 +1,20 @@
+{
+  "name": "jsonl-labeling-workbench",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.4.2",
+  "scripts": {
+    "dev": "pnpm --filter @workbench/web dev",
+    "build": "pnpm --filter @workbench/web build",
+    "start": "pnpm --filter @workbench/web start",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.0"
+  }
+}
