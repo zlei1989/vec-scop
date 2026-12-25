@@ -28,3 +28,36 @@ Fixed point: `main` (5140594). Reviewed HEAD: `097ef87` (all six tickets merged)
 
 **Scope creep**
 - **Extra `row-contradiction` publish blocker** (`review.ts:766`): spec line 88 says “或发布分类器对任一锚点的预测不是其自身标签，就判定冲突并阻断发布”; this also blocks any non-anchor override spanning a protected pair, even when the anchors pass, over-blocking valid publication.
+
+## Resolution
+
+Resolved on `integration/jsonl-labeling-workbench` by merging `ticket/07-review-fixes` (`0cae3c4a13dfd55c75b1febf811d64331a628e0a`) with `--no-ff`; merge commit `7767368e48109ecffa2542cdcb82845b7a21cba9` (`merge: resolve code review findings`). Merged cleanly with no conflicts. The original findings above are kept as written; their line references describe pre-fix code.
+
+### Findings addressed
+
+- **Standards 1–2 (duplication):** the speculative duplicate annotation branch in `exports.ts` is gone; immutable JSON collection read/write/list/corruption behaviour is now shared by `packages/server/core/src/immutable-json.ts` and the predictor store.
+- **Standards 3 (scoring/centroid duplication):** cosine similarity and centroid mean are shared through `packages/server/core/src/predictor-math.ts` and used by the review split and predictor scoring paths.
+- **Standards 4 (audit labels):** audit action→label mappings live once in `packages/server/contracts/src/audit-labels.ts` (`auditActionLabel`) and are consumed by both the API and the review UI.
+- **Standards 5 (large modules):** `runs.ts` is decomposed into `run-stages.ts`, `run-runner.ts` and `run-input.ts`; `run-review.tsx` is split into the `review-cluster-panel`, `review-label-parts`, `review-protection-panel`, `review-shared` and `review-split-panel` modules.
+- **Import report and run membership:** snapshots gain record-level `validation.recordFindings` (`empty-record`, `overlong-text`); `POST /api/runs/preflight` reports per-row missing/empty/truncation findings; flagged valid rows require an explicit `membership.excludedLineNumbers` choice, persisted in run config and applied to execution, review, stats and export (`inRun=false` for excluded rows).
+- **Per-row truncation:** run detail exposes `truncation.rows` with per-line, per-view character and token flags.
+- **Subgroup relabel:** `update-subgroup-label` (optionally with audit note) plus the review UI to change an active subgroup's label; final-label and protection checks are recomputed.
+- **Cancellation:** `POST /api/runs/[id]/cancel` and a run-page control. Queued runs cancel immediately; a running run records `cancelRequestedAt` and becomes `cancelled` at the current stage boundary, keeping completed stages and cache; retry continues from the boundary.
+- **Label rename:** editing an existing label uses `update-label` by stable `labelId`, so other clusters, subgroups, row overrides, protected pairs and anchors keep the same ID and show the new name; a duplicate normalised name returns 409 instead of forking the taxonomy.
+- **Thresholds:** training-set leave-one-out is now reported as a training-internal diagnostic only. All predictors are `provisional=true`, `validation.independent=false`; `source` is `training-loo-diagnostic` when numbers can be estimated and `not-calibrated` otherwise. UI/docs no longer call it independent validation.
+- **Scope creep:** `row-contradiction` is a warning and no longer blocks publication; only `blocking` conflicts (`cluster-mixed`, `subgroup-mixed`, `anchor-mismatch`) feed the publish gate, alongside the existing gates and anchor prediction check.
+
+### Checks on merged integration HEAD
+
+- `pnpm install --frozen-lockfile` (pnpm 12.4.2): lockfile up to date.
+- `pnpm test`: 21 files passed / 3 skipped; 88 tests passed / 3 skipped. The skipped tests are the opt-in real-Qwen smokes.
+- `pnpm typecheck`: all workspace projects passed.
+- `pnpm build`: Next.js production build succeeded, including the new `/api/runs/[id]/cancel` and `/api/runs/preflight` routes.
+- Ports 3084/8765 were free before the checks; no servers were started or left running. The fixer separately reported the three opt-in real-Qwen API smokes passed after the fix (details in `docs/e2e-acceptance.md` §12); they were not rerun during this merge verification.
+
+### Documented residual limitations
+
+- **No independent validation yet:** every published predictor remains provisional pending a genuinely held-out, human-confirmed validation set. Training LOO is a diagnostic, not independent validation or generalisation accuracy; displayed scores are cosine similarity, not probabilities.
+- **Cooperative, stage-boundary cancellation:** an in-flight embedding/UMAP call is not forcibly interrupted; cancellation takes effect after the current stage finishes or fails. Queued runs cancel immediately. A cancelled run can be retried from the boundary using cached completed stages.
+- **Browser evidence predates the fix:** the browser walkthrough, screenshots and UI wording in `docs/e2e-acceptance.md` §1–§11 are from the pre-review-fix build. Post-fix evidence is the three real-Qwen API-level smokes in §12 plus the automated tests, typecheck and build above; a full post-fix browser pass was not repeated, so the new UI controls (preflight/membership, per-row truncation, cancel, rename by ID, subgroup relabel, warning vs blocking) are covered by service/route tests and build rather than browser interaction.
+- **Membership is still limited to flagged rows:** users can explicitly include or exclude valid rows flagged by preflight; there is still no bulk UI for arbitrary selection among unflagged rows. Invalid lines never run or export, and excluded valid rows still export as `inRun=false` / unlabeled.
