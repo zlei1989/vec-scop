@@ -2,7 +2,7 @@
 
 Blocked by: 05
 
-Status: ready-for-agent
+Status: completed
 
 ## Outcome
 
@@ -27,3 +27,9 @@ Status: ready-for-agent
 ## Handoff
 
 完成时提供：浏览器验收实际结果摘要（输入、预测标签/状态、分数/证据、版本）、自动化命令结果、截图或验收文档路径、仍未解决风险。之后还会有代码审查票，请保持工作树干净。
+
+## Resolution
+
+- Merged `ticket/06-export-acceptance` (`b52b08e7b2710e94e55bd2d2bebbb8b46efaface`) into `integration/jsonl-labeling-workbench` with merge commit `b73f49ae7a585ac4b2f7b07fae738edcf02475b2`. No conflicts.
+- Verified on integration with pnpm 12.4.2: `pnpm install --frozen-lockfile` (lockfile up to date), `pnpm test` (18 files passed / 3 skipped; 78 tests passed / 3 skipped — the 3 real-Qwen smoke tests are opt-in and were not run), `pnpm typecheck` (all workspace projects passed), `pnpm build` (Next.js 16.5.3 production build succeeded, including `/export`, `/api/audit`, `/api/runs/[id]/export`). No listeners on 3084/8765/8790.
+- Acceptance evidence: `docs/e2e-acceptance.md` (real browser + real local Qwen, settings-configured mock LLM for naming only; 26-row fixture, 2 clusters, 24 confirmed / 2 explicitly unlabeled; both held-out payment sentences `classified` with correct labels, weather sentence `unknown`; 4 test records persisted across reload; export/audit/corrections verified). Screenshots, downloaded JSONL and `evidence.json` are in `docs/acceptance-evidence/`; fixture is `fixtures/acceptance.jsonl`. Residual risks and browser-uncovered points are recorded in §11 of the acceptance document.
