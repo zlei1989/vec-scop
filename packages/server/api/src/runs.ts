@@ -402,8 +402,7 @@ async function runEmbedStage(run: RunRecord): Promise<void> {
     .filter((view) => view.weight > 0)
     .reduce((sum, view) => sum + records.length, 0);
   let completedTexts = 0;
-  let computedAny = false;
-  let cachedAny = false;
+  let cachedViewCount = 0;
   let modelReady = false;
 
   for (let index = 0; index < views.length; index += 1) {
@@ -452,7 +451,7 @@ async function runEmbedStage(run: RunRecord): Promise<void> {
       cached.vectors.every((vector) => vector.length === cached.dimension);
 
     if (cacheValid) {
-      cachedAny = true;
+      cachedViewCount += 1;
       const stats = viewArtifactStats(cached);
       viewArtifacts[index] = {
         viewId: view.id,
@@ -522,7 +521,6 @@ async function runEmbedStage(run: RunRecord): Promise<void> {
       stage.detail = `嵌入视角「${view.name}」：${Math.min(texts.length, start + chunkTexts.length)}/${texts.length} 条`;
       persist(run);
     }
-    computedAny = true;
 
     const tokenTruncatedCount = tokenTruncated.filter(Boolean).length;
     const artifactCandidate = {
@@ -596,7 +594,6 @@ async function runEmbedStage(run: RunRecord): Promise<void> {
     combined.vectorFormula === 'l2norm(concat_i(weight_i * l2norm(embed_i)))';
 
   if (combinedCacheValid) {
-    cachedAny = true;
   } else {
     const artifacts = activeViews.map((item) =>
       loadTypedArtifact(item.key, 'view-embeddings', ViewEmbeddingsArtifactSchema, '视角嵌入'),
@@ -623,7 +620,6 @@ async function runEmbedStage(run: RunRecord): Promise<void> {
     };
     combined = CombinedEmbeddingsArtifactSchema.parse(candidate);
     writeCacheArtifact(combinedKey, 'combined-embeddings', combined);
-    computedAny = true;
   }
 
   const combinedArtifact = combined as CombinedEmbeddingsArtifact;
@@ -655,7 +651,10 @@ async function runEmbedStage(run: RunRecord): Promise<void> {
     },
     views: activeViews.map((item) => ({ viewId: item.view.id, key: item.key, weight: item.view.weight })),
   });
-  finishStage(run, 'embed', { cacheKey: embedStageKey, cacheHit: !computedAny && cachedAny });
+  finishStage(run, 'embed', {
+    cacheKey: embedStageKey,
+    cacheHit: activeViews.length > 0 && cachedViewCount === activeViews.length,
+  });
   persist(run);
 }
 
