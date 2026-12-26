@@ -6,12 +6,12 @@ import type {
   PredictorDetail,
   PredictorPublishBlocker,
   RunReviewView,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import {
   apiPublishPredictor,
   HttpError,
   usePredictors,
-} from '@workbench/base';
+} from '@vecscope/base';
 import {
   Alert,
   Badge,
@@ -22,7 +22,7 @@ import {
   CardHeader,
   CardTitle,
   buttonVariants,
-} from '@workbench/ui';
+} from '@vecscope/ui';
 import { ArrowRight, FlaskConical, Loader2, Rocket } from 'lucide-react';
 import { formatDateTime } from '../_lib/format';
 

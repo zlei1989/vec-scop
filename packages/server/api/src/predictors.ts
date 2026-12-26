@@ -34,12 +34,12 @@ import {
   type TestRecord,
   type TestRecordView,
   type PredictRequest,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import {
   CombinedEmbeddingsArtifactSchema,
   PREDICTOR_DEFAULT_ACCEPT_THRESHOLD,
   PREDICTOR_DEFAULT_MIN_GAP,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import {
   buildViewText,
   calibrateThresholds,
@@ -66,7 +66,7 @@ import {
   writeTestJudgementImmutable,
   writeTestRecordImmutable,
   type BuiltViewText,
-} from '@workbench/core';
+} from '@vecscope/core';
 import { ServiceError } from './errors';
 import { getEffectiveLabels, getPublishGate } from './review';
 import { appendSystemAudit } from './audit';

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createRun, waitForRunToFinish } from '@workbench/api';
+import { createRun, waitForRunToFinish } from '@vecscope/api';
 import { startFakeMlServer, type FakeMlServer } from './fake-ml-server';
 import { isolateDataDir } from './helpers';
 import { defaultRunRequest } from './run-fixtures';

@@ -1,4 +1,4 @@
-import { saveLlmSettings } from '@workbench/api';
+import { saveLlmSettings } from '@vecscope/api';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startFakeLlmServer, type FakeLlmServer } from './fake-llm-server';
 import { startFakeMlServer, type FakeMlServer } from './fake-ml-server';

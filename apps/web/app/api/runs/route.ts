@@ -2,8 +2,8 @@ import {
   CreateRunRequestSchema,
   type RunListResponse,
   type RunResponse,
-} from '@workbench/contracts';
-import { createRun, listRuns } from '@workbench/api';
+} from '@vecscope/contracts';
+import { createRun, listRuns } from '@vecscope/api';
 import { json, readSchema, route } from '../_lib/http';
 
 export const dynamic = 'force-dynamic';

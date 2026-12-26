@@ -1,8 +1,8 @@
 import {
   ViewPreviewRequestSchema,
   type ViewPreviewResponse,
-} from '@workbench/contracts';
-import { previewRunViews } from '@workbench/api';
+} from '@vecscope/contracts';
+import { previewRunViews } from '@vecscope/api';
 import { json, readSchema, route } from '../../_lib/http';
 
 export const dynamic = 'force-dynamic';

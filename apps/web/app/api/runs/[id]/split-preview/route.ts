@@ -1,5 +1,5 @@
-import { SplitPreviewRequestSchema, type SplitPreviewResponse } from '@workbench/contracts';
-import { previewRunSplit } from '@workbench/api';
+import { SplitPreviewRequestSchema, type SplitPreviewResponse } from '@vecscope/contracts';
+import { previewRunSplit } from '@vecscope/api';
 import { json, readSchema, route, type RouteContext } from '../../../_lib/http';
 
 export const dynamic = 'force-dynamic';

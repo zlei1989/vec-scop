@@ -8,7 +8,7 @@ import {
   type MlEmbedRequest,
   type MlHdbscanRequest,
   type MlUmapRequest,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 
 /**
  * 测试用的本地计算服务替身：实现 apps/model 的 HTTP 协议，嵌入/UMAP/HDBSCAN 全部是确定性假计算。

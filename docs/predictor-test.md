@@ -21,12 +21,12 @@
 
 - ID 前缀：`pred_`（版本）、`tr_`（测试记录）、`jdg_`（判定）、`cor_`（纠错条目），均为 `前缀 + uuid`。
 - 所有文件写一次：已存在则拒绝覆盖。修改任何输入只能生成新 ID；`POST /api/predictors` 每次都生成新版本。
-- 路径工具在 `@workbench/core`（`getPredictorFile`、`getTestRecordFile` 等）；四类不可变 JSON 集合共用
+- 路径工具在 `@vecscope/core`（`getPredictorFile`、`getTestRecordFile` 等）；四类不可变 JSON 集合共用
   `packages/server/core/src/immutable-json.ts` 的 add/list/corruption policy，适配在 `predictor-store.ts`；
   服务编排在 `packages/server/api/src/predictors.ts`。
 - 读取测试记录历史时由服务端合并 `test-records/<id>.json` 与 `test-judgements/<id>.json` 得到 `TestRecordView`。
 
-## 2. 预测版本（`@workbench/contracts` 的 `PredictorVersionSchema` / `PredictorDetailSchema`）
+## 2. 预测版本（`@vecscope/contracts` 的 `PredictorVersionSchema` / `PredictorDetailSchema`）
 
 `POST /api/predictors`（发布）和 `GET /api/predictors/[id]` 返回 **Detail**（不含训练向量数组）。落盘文件是 Detail 加
 `trainingSamples`；`trainingSamples[*].vector` 是冻结的加权组合向量（`COMBINED_VECTOR_FORMULA`，与聚类运行同一公式与维度）。
@@ -74,7 +74,7 @@ PredictorSummary = { id, createdAt, runId, snapshotId, snapshotFilename, labelCo
 
 ## 3. 发布：04 共享门禁 + 05 锚点分类检查
 
-`publishPredictor(runId)`（`@workbench/api`，`POST /api/predictors {runId}`）依次：
+`publishPredictor(runId)`（`@vecscope/api`，`POST /api/predictors {runId}`）依次：
 
 1. 调用票 04 的 `getPublishGate(runId)`：无确认标签 → `no-confirmed-labels`；任一 **blocking** 保护冲突
    （簇/子组混入两侧锚点、锚点失配）→ 每个冲突一条 `protected-pair-conflict`。非锚点的 `row-contradiction`
@@ -148,7 +148,7 @@ PredictorPublishBlocker = {
 
 ## 5. 在线预测：同一文本构造、同一本地模型、同一权重公式
 
-`predictWithPredictor(predictorId, { fields })`（`@workbench/api`，`POST /api/predictors/[id]/predict`）：
+`predictWithPredictor(predictorId, { fields })`（`@vecscope/api`，`POST /api/predictors/[id]/predict`）：
 
 1. 读取 `predictors/<predId>.json`（唯一的模型数据来源；不读 `reviews/`）。
 2. **必需字段** = 该版本所有 `weight > 0` 视角的字段，按视角顺序去重（字段名即字段路径，如 `content`、`title`、
@@ -218,7 +218,7 @@ TestFeedback = { verdict: 'correct' | 'wrong-label' | 'new-category' | 'uncertai
 | `POST /api/test-records/[id]/feedback` | 请求 `TestFeedback` → 201 `{ record: TestRecordView, correction: CorrectionEntry \| null }`；重复判定 409。 |
 | `GET /api/corrections` | `{ corrections: CorrectionEntry[] }`，待复核纠错池（时间倒序）。 |
 
-共享契约均在 `packages/server/contracts/src/predictors.ts` 并从 `@workbench/contracts` 导出；
+共享契约均在 `packages/server/contracts/src/predictors.ts` 并从 `@vecscope/contracts` 导出；
 客户端函数/hooks 在 `packages/client/base/src/api.ts` / `hooks.ts`（`apiListPredictors`、`apiPublishPredictor`、
 `apiPredictor` 系列、`apiPredict`、`apiListTestRecords`、`apiRecordTestFeedback`、`apiListCorrections`、
 `usePredictors`、`usePredictor`、`useTestRecords`）。`HttpError` 现在保留服务端 `context`（发布阻断 blockers）。

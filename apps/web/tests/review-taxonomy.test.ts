@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { getProtectionReport } from '@workbench/api';
+import { getProtectionReport } from '@vecscope/api';
 import { startFakeMlServer, type FakeMlServer } from './fake-ml-server';
 import { isolateDataDir } from './helpers';
 import {

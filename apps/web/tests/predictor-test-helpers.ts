@@ -9,7 +9,7 @@ import type {
   TestFeedbackResponse,
   TestRecordListResponse,
   TestRecordView,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import { POST as publishRoute, GET as listPredictorsRoute } from '../app/api/predictors/route';
 import { GET as getPredictorRoute } from '../app/api/predictors/[id]/route';
 import { POST as predictRoute } from '../app/api/predictors/[id]/predict/route';

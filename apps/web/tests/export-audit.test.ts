@@ -9,7 +9,7 @@ import {
   recordTestFeedback,
   saveLlmSettings,
   waitForRunToFinish,
-} from '@workbench/api';
+} from '@vecscope/api';
 import {
   EXPORT_LABEL_STATUS_LABELS,
   EXPORT_NAMESPACE,
@@ -17,7 +17,7 @@ import {
   type AuditLogResponse,
   type ExportAnnotations,
   type ExportSummaryResponse,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import { GET as auditRoute } from '../app/api/audit/route';
 import { GET as exportRoute } from '../app/api/runs/[id]/export/route';
 import { startFakeLlmServer, type FakeLlmServer } from './fake-llm-server';

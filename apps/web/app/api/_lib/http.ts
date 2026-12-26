@@ -1,4 +1,4 @@
-import { httpStatusOf, ServiceError } from '@workbench/api';
+import { httpStatusOf, ServiceError } from '@vecscope/api';
 import { ZodError, type ZodTypeAny, type output } from 'zod';
 
 /** 统一 JSON 响应，不依赖 next/server，便于直接单测 route handler。 */

@@ -1,5 +1,5 @@
-import { ExportSummaryResponseSchema } from '@workbench/contracts';
-import { buildRunExport } from '@workbench/api';
+import { ExportSummaryResponseSchema } from '@vecscope/contracts';
+import { buildRunExport } from '@vecscope/api';
 import { route, type RouteContext } from '../../../_lib/http';
 
 export const dynamic = 'force-dynamic';

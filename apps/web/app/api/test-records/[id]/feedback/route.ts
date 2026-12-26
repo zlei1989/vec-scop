@@ -1,5 +1,5 @@
-import { TestFeedbackSchema, type TestFeedbackResponse } from '@workbench/contracts';
-import { recordTestFeedback } from '@workbench/api';
+import { TestFeedbackSchema, type TestFeedbackResponse } from '@vecscope/contracts';
+import { recordTestFeedback } from '@vecscope/api';
 import { json, readSchema, route, type RouteContext } from '../../../_lib/http';
 
 export const dynamic = 'force-dynamic';

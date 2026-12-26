@@ -10,7 +10,7 @@ Status: completed
 
 ## Context
 
-- 规格 `.scratch/jsonl-labeling-workbench/spec.md` 的 User Stories 18–25、对应 Implementation Decisions（簇样本、大语言模型命名、标签与人工确认、审计与隐私）及 Testing Decisions。
+- 规格 `.scratch/vecscope/spec.md` 的 User Stories 18–25、对应 Implementation Decisions（簇样本、大语言模型命名、标签与人工确认、审计与隐私）及 Testing Decisions。
 - 02 票已提供簇、成员强度、嵌入、数据行和运行存储；01 票提供 LLM 设置。复用其公共函数/类型，不要另建一套存储。
 - 这里定义的标签/确认结果必须让 04 票可拆簇、设锚点和保护对，05 票可发布预测器。保持确认标签与原始簇 ID 的映射；建议单独存，不要污染已确认结果。
 
@@ -29,5 +29,5 @@ Status: completed
 
 ## Resolution
 
-- Merged `ticket/03-labels-review` (d42a6e7d8a2595db74d24635a5ff0efbf5a8b26e) into `integration/jsonl-labeling-workbench` with merge commit `99a1600c1c06bf11cf843ac48ec136dc55830db6`. No conflicts.
+- Merged `ticket/03-labels-review` (d42a6e7d8a2595db74d24635a5ff0efbf5a8b26e) into `integration/vecscope` with merge commit `99a1600c1c06bf11cf843ac48ec136dc55830db6`. No conflicts.
 - Verified on integration with pnpm 12.4.2: `pnpm install --frozen-lockfile` (already up to date), `pnpm test` (11 files passed, 1 skipped; 38 tests passed, 1 skipped — the real-Qwen smoke test is opt-in and was not run), `pnpm typecheck` (all packages), `pnpm build` (Next.js 16.5.3 production build succeeded). No listeners left on 3084/8765.

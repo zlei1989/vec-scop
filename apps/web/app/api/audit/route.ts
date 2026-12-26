@@ -2,8 +2,8 @@ import {
   AuditLogCategorySchema,
   AUDIT_LOG_CATEGORIES,
   type AuditLogCategory,
-} from '@workbench/contracts';
-import { getAuditLog, ServiceError } from '@workbench/api';
+} from '@vecscope/contracts';
+import { getAuditLog, ServiceError } from '@vecscope/api';
 import { json, route } from '../_lib/http';
 
 export const dynamic = 'force-dynamic';

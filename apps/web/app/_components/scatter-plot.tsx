@@ -1,6 +1,6 @@
 'use client';
 
-import type { RunCluster, RunPoint } from '@workbench/contracts';
+import type { RunCluster, RunPoint } from '@vecscope/contracts';
 import { clusterColor, clusterLabel, formatProbability } from '../_lib/run-ui';
 
 const WIDTH = 760;

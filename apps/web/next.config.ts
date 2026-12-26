@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  transpilePackages: ['@workbench/api', '@workbench/base', '@workbench/contracts', '@workbench/core', '@workbench/ui'],
+  transpilePackages: ['@vecscope/api', '@vecscope/base', '@vecscope/contracts', '@vecscope/core', '@vecscope/ui'],
 };
 
 export default nextConfig;

@@ -41,7 +41,7 @@ import type {
   TestRecordView,
   ViewPreviewRequest,
   ViewPreviewResponse,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import { httpJson } from './http';
 
 export async function apiListSnapshots(): Promise<SnapshotSummary[]> {

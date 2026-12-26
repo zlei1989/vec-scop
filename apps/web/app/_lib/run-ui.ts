@@ -1,4 +1,4 @@
-import type { RunStageName, RunStageStatus, RunStatus } from '@workbench/contracts';
+import type { RunStageName, RunStageStatus, RunStatus } from '@vecscope/contracts';
 
 export const STAGE_LABELS: Record<RunStageName, string> = {
   embed: '本地嵌入',

@@ -1,5 +1,7 @@
 # 票 06：真实浏览器端到端验收记录
 
+> 名称说明：这些验收记录在项目改名之前采集，文中及截图里的「标注台」是旧显示名；当前项目名为 **VecScope**（包名 `vecscope`，workspace scope `@vecscope/*`）。
+
 - **验收日期**：2026-12-26（Asia/Shanghai），约 00:21–00:28。
 - **结论**：**通过**。从真实浏览器上传 `fixtures/acceptance.jsonl` 开始，按正常界面完成导入 → 视角/权重 → 真实本地 Qwen 嵌入/UMAP/HDBSCAN → LLM 建议与人工复核 → 显式未归类 → 保护对 → 发布 → 三句留出测试 → 人工判定 → 刷新校验历史 → 下载导出 → 统一审计/纠错池。两个目标类别被确认为不同的「支付产品资料」「支付项目开发」，保护对显示「保护约束已生效」，两个留出句 `classified` 且主标签正确，无关句 `unknown`（可能不属于现有类别、带易混对提示）。
 
@@ -238,7 +240,7 @@ pnpm exec vitest run apps/web/tests/real-ml.smoke.test.ts apps/web/tests/real-pr
 ## 13. ticket/08 post-review-fix 最终浏览器验收（2026-12-26，真实本地 Qwen，浏览器全流程）
 
 - **结论：通过**。在已包含 ticket/07 审阅修复的 integration 提交 `db6819001d3c5a76b2c31933c9f29376b383f047` 上，用真实浏览器（Playwright MCP）按正常界面从上传 `fixtures/acceptance.jsonl` 开始，完成导入 → 两视角权重 → 预检 → 真实本地 Qwen 嵌入/UMAP/HDBSCAN → LLM 建议草稿 → 人工接受 → 成员行显式未归类 → 保护对 → 发布 → `/test` 三条留出测试 → 人工判定 → 刷新确认持久化 → `/export` 摘要/纠错池/审计。两个目标留出句为 `classified` 且主标签正确，无关天气句为 `unknown`（可能不属于现有类别），预测版本为暂定（训练内诊断，非独立验证），保护约束生效。**浏览器流程未发现需要修复的新 UI 缺陷；本轮没有改动产品代码、夹具、查询文本或规格。**
-- **分支/基线**：worktree `D:\Github\数据打标\.worktrees\final-acceptance`，分支 `ticket/08-final-browser-acceptance`；验收开始时 HEAD 与本地 integration 分支 `integration/jsonl-labeling-workbench` 同为 `db6819001d3c5a76b2c31933c9f29376b383f047`（本轮只有 docs/evidence 变更；`pnpm install --frozen-lockfile` 后未改代码）。
+- **分支/基线**：worktree `D:\Github\数据打标\.worktrees\final-acceptance`，分支 `ticket/08-final-browser-acceptance`；验收开始时 HEAD 与本地 integration 分支 `integration/vecscope` 同为 `db6819001d3c5a76b2c31933c9f29376b383f047`（本轮只有 docs/evidence 变更；`pnpm install --frozen-lockfile` 后未改代码）。
 - **环境**：Node v26.7.0、pnpm 12.4.2、Next 16.5.3（`pnpm build` 后 `pnpm start`，http://127.0.0.1:3084）；Python 3.12.10、torch 2.11.0+cu128、sentence-transformers 6.3.0、umap-learn 0.6.1、scikit-learn 1.10.0、numpy 2.5.5；CUDA / bfloat16 / NVIDIA GeForce RTX 2050 4 GiB；模型 `Qwen/Qwen3-Embedding-0.6B` 本地文件（1024 维，权重 SHA-256 `0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd`）；计算服务 127.0.0.1:8765（`/health` ok、`cuda.available=true`、`problems=[]`）；数据目录为全新 ignored 的 `data/final-acceptance-20261226/`；LLM mock 127.0.0.1:8790。
 - **LLM**：仅在 `/settings` 正常界面配置 Base URL `http://127.0.0.1:8790/v1`、模型名 `acceptance-mock-llm`、API Key 留空，保存后显示「已配置」；命名建议由 `scripts/acceptance-llm-mock.mjs` 返回。嵌入、UMAP、HDBSCAN 与 `/test` 在线预测均为真实本地 Qwen，未用假嵌入。
 

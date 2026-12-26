@@ -1,6 +1,6 @@
 'use client';
 
-import type { FieldProfile, InvalidLineReason, Snapshot } from '@workbench/contracts';
+import type { FieldProfile, InvalidLineReason, Snapshot } from '@vecscope/contracts';
 import {
   Alert,
   Badge,
@@ -11,7 +11,7 @@ import {
   CardTitle,
   EmptyState,
   cn,
-} from '@workbench/ui';
+} from '@vecscope/ui';
 import { ChevronRight, Columns3, FileText, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { formatDateTime, formatNumber, formatPercent } from '../_lib/format';

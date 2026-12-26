@@ -46,7 +46,7 @@ import {
   type SplitPreviewRequest,
   type SuggestionAttempt,
   type SuggestionSample,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import {
   buildViewText,
   cosineSimilarity,
@@ -60,14 +60,14 @@ import {
   createEmptyReviewState,
   vectorMean,
   type BuiltViewText,
-} from '@workbench/core';
+} from '@vecscope/core';
 import type {
   ClusterCoordinatesArtifact,
   HdbscanAssignmentsArtifact,
   RunRecord,
   Snapshot,
   SnapshotRecord,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import { ServiceError } from './errors';
 import { getLlmConnection, getLlmSettings } from './settings';
 
@@ -1158,7 +1158,7 @@ function clusterStateOf(runState: RunReviewState | undefined, clusterId: number)
 /** ---------- LLM 结构化建议：提示词、请求构造与严格解析 ---------- */
 
 const SUGGESTION_SYSTEM_PROMPT = [
-  '你是 JSONL 分类工作台的聚类标签命名助手。用户会给出同一候选簇中最多 10 条样本，每条包含 sampleNo（样本编号）与 text（样本内容）。',
+  '你是 VecScope 向量观测台的聚类标签命名助手。用户会给出同一候选簇中最多 10 条样本，每条包含 sampleNo（样本编号）与 text（样本内容）。',
   '请只依据这些样本给出一个简洁、可复核的标签建议。只输出一个合法的 JSON 对象，不要输出 Markdown 代码块、解释或任何额外文字。',
   'JSON 必须严格包含且只包含以下字段：',
   '{',

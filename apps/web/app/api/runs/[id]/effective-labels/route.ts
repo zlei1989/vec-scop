@@ -1,5 +1,5 @@
-import type { EffectiveLabelsResponse } from '@workbench/contracts';
-import { getEffectiveLabels } from '@workbench/api';
+import type { EffectiveLabelsResponse } from '@vecscope/contracts';
+import { getEffectiveLabels } from '@vecscope/api';
 import { json, route, type RouteContext } from '../../../_lib/http';
 
 export const dynamic = 'force-dynamic';

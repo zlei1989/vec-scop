@@ -8,7 +8,7 @@ Status: completed
 
 ## Context
 
-- 规格：`.scratch/jsonl-labeling-workbench/spec.md`，尤其 Implementation Decisions、Testing Decisions 和 Out of Scope。
+- 规格：`.scratch/vecscope/spec.md`，尤其 Implementation Decisions、Testing Decisions 和 Out of Scope。
 - 当前仓库只有 Qwen 本地基准、调研结果和规格；无应用代码、无 Git 历史、无 issue tracker。按本地 Markdown 工单约定推进，不修改规格。
 - 技术栈必须参考 `D:\Github\ai-write-documents`：pnpm 工作区；Next.js 16 App Router、React 19、TypeScript 5.9；Tailwind CSS v4、lucide-react；SWR/fetch；共享 Zod 契约；服务端 contracts/core/api 分层、client base/ui 分层，依赖单向。Node 已有 v26.7；PATH 上 `pnpm` 是旧的 11.21，请用已安装的 `D:\.tmp\nodejs\node_global\pnpm.cmd`（12.4.2）或 `npm exec --yes --package=pnpm@12.4.2 -- pnpm`。
 - 模型服务、UMAP/HDBSCAN 属于票 02；本票只做壳、数据导入和设置，并把服务/契约边界留在容易扩展的位置。
@@ -36,5 +36,5 @@ Status: completed
 
 ## Resolution
 
-- Merged `ticket/01-foundation` (393c3c5fd912ed061a1b239103756bac29763022) into `integration/jsonl-labeling-workbench` with merge commit `27762ef08a66d0c1ad30f8872dbf42fa55010fb0`. No conflicts.
+- Merged `ticket/01-foundation` (393c3c5fd912ed061a1b239103756bac29763022) into `integration/vecscope` with merge commit `27762ef08a66d0c1ad30f8872dbf42fa55010fb0`. No conflicts.
 - Verified on integration with pnpm 12.4.2: `pnpm test` (4 files, 10 tests passed), `pnpm typecheck` (all packages), `pnpm build` (Next.js 16.5.3 production build succeeded).

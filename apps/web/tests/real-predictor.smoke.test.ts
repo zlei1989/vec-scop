@@ -8,8 +8,8 @@ import {
   publishPredictor,
   recordTestFeedback,
   waitForRunToFinish,
-} from '@workbench/api';
-import type { RunDetail } from '@workbench/contracts';
+} from '@vecscope/api';
+import type { RunDetail } from '@vecscope/contracts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

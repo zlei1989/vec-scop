@@ -1,4 +1,4 @@
-import { cn } from '@workbench/ui';
+import { cn } from '@vecscope/ui';
 
 export function PageHeader({
   title,

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { RunRecordSchema, type CacheArtifactKind, type RunRecord } from '@workbench/contracts';
+import { RunRecordSchema, type CacheArtifactKind, type RunRecord } from '@vecscope/contracts';
 import { atomicWrite } from './fs-safe';
 import { getCacheArtifactFile, getDataDir, getRunFile, getRunsDir } from './paths';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from '@workbench/ui';
+import { cn } from '@vecscope/ui';
 import {
   Boxes,
   Database,
@@ -71,8 +71,8 @@ function Brand() {
     >
       <BrandMark />
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">标注台</span>
-        <span className="text-[11.5px] text-muted-foreground">JSONL 分类工作台</span>
+        <span className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">VecScope</span>
+        <span className="text-[11.5px] text-muted-foreground">向量观测台</span>
       </span>
     </Link>
   );

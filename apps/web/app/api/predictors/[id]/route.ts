@@ -1,5 +1,5 @@
-import type { PredictorResponse } from '@workbench/contracts';
-import { getPredictor } from '@workbench/api';
+import type { PredictorResponse } from '@vecscope/contracts';
+import { getPredictor } from '@vecscope/api';
 import { json, route, type RouteContext } from '../../_lib/http';
 
 export const dynamic = 'force-dynamic';

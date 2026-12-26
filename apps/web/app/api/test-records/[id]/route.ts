@@ -1,5 +1,5 @@
-import type { TestRecordResponse } from '@workbench/contracts';
-import { getTestRecord } from '@workbench/api';
+import type { TestRecordResponse } from '@vecscope/contracts';
+import { getTestRecord } from '@vecscope/api';
 import { json, route, type RouteContext } from '../../_lib/http';
 
 export const dynamic = 'force-dynamic';

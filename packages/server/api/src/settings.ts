@@ -2,13 +2,13 @@ import {
   LlmSettingsUpdateSchema,
   type LlmSettingsUpdate,
   type LlmSettingsView,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import {
   maskApiKey,
   readStoredLlmSettings,
   writeStoredLlmSettings,
   type StoredLlmSettings,
-} from '@workbench/core';
+} from '@vecscope/core';
 import { appendSystemAudit } from './audit';
 
 /** 服务端调用 LLM 时使用的真实连接信息；不要序列化到响应、日志或导出。 */

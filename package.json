@@ -1,15 +1,15 @@
 {
-  "name": "jsonl-labeling-workbench",
+  "name": "vecscope",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.4.2",
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "dev:web": "pnpm --filter @workbench/web dev",
+    "dev:web": "pnpm --filter @vecscope/web dev",
     "dev:ml": "node apps/model/scripts/start.mjs",
     "ml:stop": "node apps/model/scripts/stop.mjs",
-    "build": "pnpm --filter @workbench/web build",
-    "start": "pnpm --filter @workbench/web start",
+    "build": "pnpm --filter @vecscope/web build",
+    "start": "pnpm --filter @vecscope/web start",
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "vitest run"
   },

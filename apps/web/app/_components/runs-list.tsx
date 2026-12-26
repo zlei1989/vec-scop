@@ -1,7 +1,7 @@
 'use client';
 
-import type { RunRecord } from '@workbench/contracts';
-import { Alert, Badge, Card, CardContent, CardHeader, CardTitle, cn } from '@workbench/ui';
+import type { RunRecord } from '@vecscope/contracts';
+import { Alert, Badge, Card, CardContent, CardHeader, CardTitle, cn } from '@vecscope/ui';
 import { ArrowRight, Boxes, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { formatDateTime, formatPercent } from '../_lib/format';

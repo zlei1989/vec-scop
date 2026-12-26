@@ -1,4 +1,4 @@
-"""Local-only ML compute service for the JSONL classification workbench.
+"""Local-only ML compute service for VecScope.
 
 The service binds to 127.0.0.1 only (see run.py) and exposes stateless, JSON-only
 stage endpoints. Next.js orchestrates stages, cache keys and persistence; this

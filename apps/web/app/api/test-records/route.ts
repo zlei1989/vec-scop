@@ -1,9 +1,9 @@
 import {
   TestHistoryFilterSchema,
   type TestRecordListResponse,
-} from '@workbench/contracts';
-import { listTestRecords } from '@workbench/api';
-import { ServiceError } from '@workbench/api';
+} from '@vecscope/contracts';
+import { listTestRecords } from '@vecscope/api';
+import { ServiceError } from '@vecscope/api';
 import { json, route } from '../_lib/http';
 
 export const dynamic = 'force-dynamic';

@@ -1,5 +1,5 @@
-import type { ProtectionResponse } from '@workbench/contracts';
-import { getProtectionReport } from '@workbench/api';
+import type { ProtectionResponse } from '@vecscope/contracts';
+import { getProtectionReport } from '@vecscope/api';
 import { json, route, type RouteContext } from '../../../_lib/http';
 
 export const dynamic = 'force-dynamic';

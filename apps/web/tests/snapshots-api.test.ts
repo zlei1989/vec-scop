@@ -2,7 +2,7 @@ import type {
   Snapshot,
   SnapshotListResponse,
   SnapshotResponse,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as listSnapshots, POST as postSnapshot } from '../app/api/snapshots/route';
 import { isolateDataDir, jsonRequest, readJson } from './helpers';

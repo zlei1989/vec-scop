@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { getRunDetail, isRunActive } from '@workbench/api';
-import type { RunDetail, RunResponse } from '@workbench/contracts';
+import { getRunDetail, isRunActive } from '@vecscope/api';
+import type { RunDetail, RunResponse } from '@vecscope/contracts';
 import { POST as createRunRoute } from '../app/api/runs/route';
 import { POST as cancelRunRoute } from '../app/api/runs/[id]/cancel/route';
 import { POST as retryRunRoute } from '../app/api/runs/[id]/retry/route';

@@ -6,7 +6,7 @@ import {
   type RunMetric,
   type Snapshot,
   type SnapshotRecord,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import { formatFieldValue, readFieldPath } from './fields';
 
 /**

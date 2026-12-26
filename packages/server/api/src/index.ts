@@ -32,7 +32,7 @@ export {
   viewEmbeddingCacheKey,
   vectorMean,
   visualizationCacheKey,
-} from '@workbench/core';
+} from '@vecscope/core';
 export type {
   CalibrateThresholdsInput,
   CalibrationResult,
@@ -41,5 +41,5 @@ export type {
   ClassifierSample,
   ClassifyVectorInput,
   VectorClassification,
-} from '@workbench/core';
-export type { BuiltViewText, UmapParams, WeightedViewVectors } from '@workbench/core';
+} from '@vecscope/core';
+export type { BuiltViewText, UmapParams, WeightedViewVectors } from '@vecscope/core';

@@ -1,4 +1,4 @@
-import type { RunConfig } from '@workbench/contracts';
+import type { RunConfig } from '@vecscope/contracts';
 import { ServiceError } from './errors';
 
 export type RunSnapshotLineSource = { records: Array<{ lineNumber: number }> };

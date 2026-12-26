@@ -1,5 +1,5 @@
-import type { RunDetail, RunStreamPayload } from '@workbench/contracts';
-import { getRunDetail } from '@workbench/api';
+import type { RunDetail, RunStreamPayload } from '@vecscope/contracts';
+import { getRunDetail } from '@vecscope/api';
 import { route, type RouteContext } from '../../../_lib/http';
 
 export const dynamic = 'force-dynamic';

@@ -4,10 +4,10 @@ import { AppShell } from './_components/app-shell';
 
 export const metadata: Metadata = {
   title: {
-    default: '标注台 · JSONL 分类工作台',
-    template: '%s · 标注台',
+    default: 'VecScope · 向量观测台',
+    template: '%s · VecScope',
   },
-  description: '本地运行的 JSONL 分类打标与测试工作台',
+  description: 'VecScope：本地运行的向量聚类、分类与意图研究工作台',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

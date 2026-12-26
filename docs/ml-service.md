@@ -172,7 +172,7 @@ pnpm dev:ml
 C = L2norm(c)                                 # 合并后的聚类向量，再整体 L2 归一化
 ```
 
-`@workbench/api` 导出 `buildViewText`、`combineWeightedVectors`、`normalizeVector`、`l2Norm`、`snapshotContentDigest`、`viewEmbeddingCacheKey`、`combinedEmbeddingCacheKey`、`reductionCacheKey`、`clusteringCacheKey`、`visualizationCacheKey`。票 04/05 在 Node 服务端构造新输入嵌入时必须使用同一个 `buildViewText`、同一模型（`/embed` 的 document 模式、相同权重/字段顺序）和 `combineWeightedVectors`，不要另写一套公式；在线预测不经过 UMAP/HDBSCAN，也不能用 2D 坐标。
+`@vecscope/api` 导出 `buildViewText`、`combineWeightedVectors`、`normalizeVector`、`l2Norm`、`snapshotContentDigest`、`viewEmbeddingCacheKey`、`combinedEmbeddingCacheKey`、`reductionCacheKey`、`clusteringCacheKey`、`visualizationCacheKey`。票 04/05 在 Node 服务端构造新输入嵌入时必须使用同一个 `buildViewText`、同一模型（`/embed` 的 document 模式、相同权重/字段顺序）和 `combineWeightedVectors`，不要另写一套公式；在线预测不经过 UMAP/HDBSCAN，也不能用 2D 坐标。
 
 `RunRecord.config` 里包含 `views: [{ id: "view_1", name, fields, weight }]`（按数组顺序即拼接顺序）。`RunRecord.snapshot.contentDigest` 是快照参与记录（`lineNumber` + `rawJson`）的 SHA-256 前 32 位；`RunRecord.snapshot.id` 用来找原始快照。
 

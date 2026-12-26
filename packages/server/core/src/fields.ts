@@ -1,4 +1,4 @@
-import type { FieldProfile, JsonObject } from '@workbench/contracts';
+import type { FieldProfile, JsonObject } from '@vecscope/contracts';
 
 export const FIELD_EXAMPLE_MAX_LENGTH = 80;
 

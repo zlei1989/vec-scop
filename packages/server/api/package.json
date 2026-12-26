@@ -1,5 +1,5 @@
 {
-  "name": "@workbench/api",
+  "name": "@vecscope/api",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@workbench/contracts": "workspace:*",
-    "@workbench/core": "workspace:*",
+    "@vecscope/contracts": "workspace:*",
+    "@vecscope/core": "workspace:*",
     "zod": "^3.25.76"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-import { createRun, waitForRunToFinish } from '@workbench/api';
+import { createRun, waitForRunToFinish } from '@vecscope/api';
 import type {
   CreateRunRequest,
   EffectiveLabelsResponse,
@@ -6,7 +6,7 @@ import type {
   RunReviewView,
   ReviewAction,
   AuditEventsResponse,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import { expect } from 'vitest';
 import { jsonRequest } from './helpers';
 import { defaultRunRequest, importSampleSnapshot } from './run-fixtures';

@@ -14,7 +14,7 @@ import {
   type MlLoadModelResponse,
   type MlUmapRequest,
   type MlUmapResponse,
-} from '@workbench/contracts';
+} from '@vecscope/contracts';
 import type { z } from 'zod';
 
 /**

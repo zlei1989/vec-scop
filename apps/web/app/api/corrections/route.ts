@@ -1,5 +1,5 @@
-import type { CorrectionListResponse } from '@workbench/contracts';
-import { listCorrections } from '@workbench/api';
+import type { CorrectionListResponse } from '@vecscope/contracts';
+import { listCorrections } from '@vecscope/api';
 import { json, route } from '../_lib/http';
 
 export const dynamic = 'force-dynamic';
