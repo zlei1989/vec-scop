@@ -11,8 +11,8 @@ import {
 } from '@workbench/contracts';
 
 /**
- * 测试用的本地计算服务替身：实现 services/ml 的 HTTP 协议，嵌入/UMAP/HDBSCAN 全部是确定性假计算。
- * 它只用于自动化测试；真实运行由 services/ml 的 FastAPI + 本地 Qwen 提供。
+ * 测试用的本地计算服务替身：实现 apps/model 的 HTTP 协议，嵌入/UMAP/HDBSCAN 全部是确定性假计算。
+ * 它只用于自动化测试；真实运行由 apps/model 的 FastAPI + 本地 Qwen 提供。
  */
 
 export interface FakeMlOptions {

@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:web": "pnpm --filter @workbench/web dev",
-    "dev:ml": "node scripts/ml-service.mjs",
-    "ml:stop": "node scripts/ml-stop.mjs",
+    "dev:ml": "node apps/model/scripts/start.mjs",
+    "ml:stop": "node apps/model/scripts/stop.mjs",
     "build": "pnpm --filter @workbench/web build",
     "start": "pnpm --filter @workbench/web start",
     "typecheck": "pnpm -r --parallel typecheck",

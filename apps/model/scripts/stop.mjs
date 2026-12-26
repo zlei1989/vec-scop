@@ -4,10 +4,11 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const modelRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const repoRoot = resolve(modelRoot, '..', '..');
 const dataDir = process.env.LABELING_DATA_DIR?.trim()
   ? resolve(process.env.LABELING_DATA_DIR)
-  : join(root, 'data');
+  : join(repoRoot, 'data');
 const pidFile = join(dataDir, 'ml-service.pid');
 if (!existsSync(pidFile)) {
   console.error(`[ml] 未找到 ${pidFile}（服务未通过 pnpm dev:ml 启动，或已停止）。`);

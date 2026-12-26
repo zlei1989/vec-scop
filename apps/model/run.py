@@ -5,7 +5,7 @@ Usage (the pnpm wrapper resolves the repository .venv and forwards env vars):
 
 Environment:
   LABELING_ML_PORT     default 8765
-  LABELING_MODEL_PATH  default <repo>/models/Qwen3-Embedding-0.6B
+  LABELING_MODEL_PATH  default apps/model/models then <repo>/models/Qwen3-Embedding-0.6B
   LABELING_DATA_DIR    default <repo>/data (used for the local ml-service.pid)
 """
 
@@ -31,6 +31,17 @@ def _data_dir() -> Path:
     if configured:
         return Path(configured).expanduser().resolve()
     return ROOT / "data"
+
+
+def _model_path() -> Path:
+    configured = os.environ.get("LABELING_MODEL_PATH", "").strip()
+    if configured:
+        return Path(configured).expanduser()
+    candidates = [
+        HERE / "models" / "Qwen3-Embedding-0.6B",
+        ROOT / "models" / "Qwen3-Embedding-0.6B",
+    ]
+    return next((candidate for candidate in candidates if candidate.exists()), candidates[1])
 
 
 def main() -> None:
@@ -61,7 +72,7 @@ def main() -> None:
     atexit.register(cleanup_pid)
     print(
         f"[labeling-ml] listening on http://127.0.0.1:{port} (local only); "
-        f"model={os.environ.get('LABELING_MODEL_PATH') or ROOT / 'models' / 'Qwen3-Embedding-0.6B'}",
+        f"model={_model_path()}",
         flush=True,
     )
     try:

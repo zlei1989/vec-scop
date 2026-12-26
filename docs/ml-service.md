@@ -6,7 +6,7 @@
 ## 1. 边界与启动
 
 - **浏览器只访问 Next.js**：所有 `/api/*`（包括 SSE）都在 Next 的 Node 路由层。浏览器不直接调用 Python，也不接触嵌入向量；浏览器拿到的运行详情只有摘要、2D 点坐标、标签和文本预览。
-- **Python 服务只监听回环地址**：`services/ml/app.py` 是 FastAPI 应用，`services/ml/run.py` 强制绑定 `127.0.0.1`，端口取 `LABELING_ML_PORT`（默认 `8765`）。Next 端通过 `LABELING_ML_URL`（默认 `http://127.0.0.1:${LABELING_ML_PORT:-8765}`）访问它。
+- **Python 服务只监听回环地址**：模型侧代码、启动/停止脚本、依赖和基准资料统一在 `apps/model`（见 `apps/model/README.md`）。`apps/model/app.py` 是 FastAPI 应用，`apps/model/run.py` 强制绑定 `127.0.0.1`，端口取 `LABELING_ML_PORT`（默认 `8765`）。Next 端通过 `LABELING_ML_URL`（默认 `http://127.0.0.1:${LABELING_ML_PORT:-8765}`）访问它。
 - **模型只在本地加载**：模型 id 固定为 `Qwen/Qwen3-Embedding-0.6B`，默认路径 `<repo>/models/Qwen3-Embedding-0.6B`，可用 `LABELING_MODEL_PATH` 覆盖。服务设置 `HF_HUB_OFFLINE=1`、`TRANSFORMERS_OFFLINE=1`，并用 `local_files_only=True` 打开模型；不存在任何联网下载、远程嵌入或随机假向量路径。真实运行使用 sentence-transformers 的 `encode_document`（不添加 query 指令），文档/库内/新输入都走同一模式。
 - **CUDA 是默认，CPU 必须明确选择**：`cuda` 固定 `bfloat16` + SDPA；`cpu` 固定 `float32` + eager（同一份本地权重）。GPU 不可用或 OOM 时只返回可读错误，不静默降级。服务把模型的 `max_seq_length` 上限固定为 **2048 token**（4 GiB 显存的安全上限）。
 
@@ -30,7 +30,7 @@ $env:LABELING_MODEL_PATH = 'D:\Github\数据打标\models\Qwen3-Embedding-0.6B'
 pnpm dev:ml
 ```
 
-依赖版本记录在 `requirements.txt`（`fastapi==0.168.4`、`uvicorn==0.58.0`、`umap-learn==0.6.1`、`scikit-learn==1.10.0`）与 `requirements.lock.txt`（`pip freeze`）。HDBSCAN 使用 scikit-learn 自带实现。
+依赖版本记录在 `apps/model/requirements.txt`（`fastapi==0.168.4`、`uvicorn==0.58.0`、`umap-learn==0.6.1`、`scikit-learn==1.10.0`）与 `apps/model/requirements.lock.txt`（`pip freeze`）。HDBSCAN 使用 scikit-learn 自带实现。模型相关环境变量示例见 `apps/model/.env.example`。
 
 ## 2. Python HTTP 协议（camelCase JSON）
 

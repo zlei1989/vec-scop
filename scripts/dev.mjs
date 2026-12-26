@@ -67,7 +67,7 @@ function start(name, command, args, options) {
 process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
 
-start('ml', process.execPath, [join(root, 'scripts', 'ml-service.mjs')], { cwd: root });
+start('ml', process.execPath, [join(root, 'apps', 'model', 'scripts', 'start.mjs')], { cwd: root });
 start('web', process.execPath, [nextBin, 'dev', '-H', '127.0.0.1', '-p', '3084'], {
   cwd: webDir,
   env: { NEXT_TELEMETRY_DISABLED: '1' },

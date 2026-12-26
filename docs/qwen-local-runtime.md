@@ -26,7 +26,7 @@
 | sentence-transformers | `6.3.0` |
 | huggingface_hub | `2.8.0` |
 | 模型 | `models\Qwen3-Embedding-0.6B\`（595,776,512 参数，1024 维向量，支持 query/document 指令） |
-| 完整锁定依赖 | `requirements.lock.txt`（49 个包，`pip check` 通过） |
+| 完整锁定依赖 | `apps/model/requirements.lock.txt`（49 个包，`pip check` 通过） |
 
 模型权重来自 `hf-mirror.com`（本次直连 huggingface.co 超时），对应 Qwen 仓库提交
 `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3`。`model.safetensors` 为 1,191,586,416 字节，
@@ -39,13 +39,13 @@ SHA-256 `0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd`，已
 
 ```powershell
 # 重跑完整 GPU 基准（结果覆盖写入 benchmark_results.json）
-.\.venv\Scripts\python.exe benchmark_embedding.py
+.\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py
 
 # 只跑短文本的 CPU 基准
-.\.venv\Scripts\python.exe benchmark_embedding.py --device cpu --dtype float32 --suite short --out benchmark_cpu_short.json
+.\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py --device cpu --dtype float32 --suite short --out benchmark_cpu_short.json
 
 # 查看脚本参数
-.\.venv\Scripts\python.exe benchmark_embedding.py --help
+.\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py --help
 ```
 
 在自己的代码里加载（模型已在工作目录，无需联网）：
@@ -149,12 +149,12 @@ batch 32 已到峰值的 ~95%，batch 64 只再多 ~6%。在线低延迟场景 b
 
 | 文件 | 说明 |
 |---|---|
-| `benchmark_embedding.py` | 可复现的基准脚本，支持 `--device cuda/cpu`、`--dtype`、`--suite full/short`、`--lengths` |
-| `benchmark_results.json` | GPU 完整结果（原始时间、每次重复、内存） |
-| `benchmark_cpu_short.json` | CPU 短文本对比结果 |
-| `benchmark_run.log` / `benchmark_cpu_short.log` | 两次运行的控制台输出（含 PowerShell 汇总的 stderr 进度条） |
-| `requirements.txt` | 直接依赖版本 |
-| `requirements.lock.txt` | 当前 `.venv` 的完整冻结版本 |
+| `apps/model/benchmark/benchmark_embedding.py` | 可复现的基准脚本，支持 `--device cuda/cpu`、`--dtype`、`--suite full/short`、`--lengths` |
+| `apps/model/benchmark/benchmark_results.json` | GPU 完整结果（原始时间、每次重复、内存） |
+| `apps/model/benchmark/benchmark_cpu_short.json` | CPU 短文本对比结果 |
+| `apps/model/benchmark/benchmark_run.log` / `apps/model/benchmark/benchmark_cpu_short.log` | 两次运行的控制台输出（含 PowerShell 汇总的 stderr 进度条） |
+| `apps/model/requirements.txt` | 直接依赖版本 |
+| `apps/model/requirements.lock.txt` | 当前 `.venv` 的完整冻结版本 |
 | `models\Qwen3-Embedding-0.6B\` | 模型文件（离线可用） |
 
 重建环境的顺序（仅供参考，当前环境已经装好）：先建 `.venv`，再从 PyTorch cu128 索引安装对应 torch 轮子，

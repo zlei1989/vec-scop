@@ -74,7 +74,11 @@ def _model_path() -> Path:
     configured = os.environ.get("LABELING_MODEL_PATH", "").strip()
     if configured:
         return Path(configured).expanduser().resolve()
-    return (ROOT / "models" / "Qwen3-Embedding-0.6B").resolve()
+    candidates = [
+        (Path(__file__).resolve().parent / "models" / "Qwen3-Embedding-0.6B").resolve(),
+        (ROOT / "models" / "Qwen3-Embedding-0.6B").resolve(),
+    ]
+    return next((candidate for candidate in candidates if candidate.exists()), candidates[1])
 
 
 def _package_version(distribution: str, fallback: str = "unknown") -> str:

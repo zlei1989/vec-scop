@@ -14,7 +14,7 @@
 | 机器 | Windows 11；Intel Core i7-1260P / 15.7 GiB RAM / NVIDIA GeForce RTX 2050 4 GiB（与 Qwen 调研同机） |
 | Node / pnpm | Node **v26.7.0**；pnpm **12.4.2** |
 | Next | **Next.js 16.5.3**，生产构建 `pnpm build` 后 `pnpm start`（`127.0.0.1:3084`） |
-| Python / 计算服务 | Python 3.12.10；`services/ml` 计算服务 `1.0.0`；torch `2.11.0+cu128`、sentence-transformers `6.3.0`、umap-learn `0.6.1`、scikit-learn `1.10.0`、numpy `2.5.5` |
+| Python / 计算服务 | Python 3.12.10；`apps/model` 计算服务 `1.0.0`（当时的验收代码现统一在 `apps/model`）；torch `2.11.0+cu128`、sentence-transformers `6.3.0`、umap-learn `0.6.1`、scikit-learn `1.10.0`、numpy `2.5.5` |
 | 嵌入模型 | `Qwen/Qwen3-Embedding-0.6B`，1024 维，本地文件；权重 SHA-256 `0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd` |
 | 设备 | CUDA / bfloat16（RTX 2050），batch 4，maxCharsPerView 1200，maxSeqLength 2048 |
 | 计算服务 | `http://127.0.0.1:8765`（仅回环），PID 文件写在本次 `LABELING_DATA_DIR`；`/health` 报 `ok`、`cuda.available=true`、`problems=[]` |

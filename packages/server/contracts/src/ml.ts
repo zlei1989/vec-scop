@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * 本地 Python 计算服务的 HTTP 协议（仅 Next 服务端使用，浏览器绝不直接访问）。
- * 所有字段使用 camelCase，与 services/ml/app.py 的 Pydantic 模型保持一致。
+ * 所有字段使用 camelCase，与 apps/model/app.py 的 Pydantic 模型保持一致。
  */
 
 export const ML_SERVICE_NAME = 'labeling-ml' as const;

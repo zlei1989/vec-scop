@@ -126,7 +126,7 @@ async function mlRequest<T>(
     throw new MlClientError(
       'PROTOCOL_MISMATCH',
       `本地计算服务响应不符合协议（${path}，${where}：${issue?.message ?? '格式错误'}）。`,
-      '请确认 Next 应用与 services/ml 计算服务的版本一致后重启服务。',
+      '请确认 Next 应用与 apps/model 计算服务的版本一致后重启服务。',
       response.status,
     );
   }

@@ -22,7 +22,9 @@
 
 - **Node.js ≥ 22.19**（实测 v26.7）与 **pnpm 12.4.2**。
 - **本地 Python 环境与 Qwen 模型**：真实聚类和在线预测需要本机 `.venv` 与 `Qwen/Qwen3-Embedding-0.6B`。环境搭建、硬件下限、实测性能与已知 OOM 边界见 [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md)（原调研保留，未改写）。
+  - 模型侧代码、启动/停止脚本、依赖与基准统一在 [apps/model/README.md](apps/model/README.md)。`apps/web` 只通过回环 HTTP 调用它。
   - 默认读本仓库根的 `.venv/Scripts/python.exe`（Linux/macOS 为 `.venv/bin/python`）与 `models/Qwen3-Embedding-0.6B/`。
+  - 也可以把运行时放进 `apps/model/.venv` 与 `apps/model/models/Qwen3-Embedding-0.6B`，启动脚本会自动识别。
   - **worktree** 中可复用主仓库的环境与模型（不要复制或重下模型）：设置 `LABELING_PYTHON` 与 `LABELING_MODEL_PATH` 指向主仓库的 `.venv` 和模型目录即可。
   - 本机实测：Qwen3-Embedding-0.6B，1024 维，权重 SHA-256 `0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd`；CUDA BF16（RTX 2050 4 GiB）或明确选择 CPU float32（同一模型，较慢，绝不静默切换）。
 - **一个 OpenAI 兼容的聊天补全端点**（可选）：用于 LLM 命名建议。不配置时全部复核/命名流程仍可人工完成。验收用确定性本地端点的启动方式见下文。
@@ -65,9 +67,9 @@ pnpm start
 | 变量 | 谁读 | 说明 |
 |---|---|---|
 | `LABELING_DATA_DIR` | Next 服务端、Python 计算服务（pid 文件）、`pnpm ml:stop` | 覆盖数据目录（默认仓库根 `data/`，已被 `.gitignore` 忽略）。建议验收用独立目录。 |
-| `LABELING_PYTHON` | `scripts/ml-service.mjs` | 本地 Python 解释器路径（默认 `.venv/Scripts/python.exe`）。 |
-| `LABELING_MODEL_PATH` | Python 计算服务 | 本地 `Qwen3-Embedding-0.6B` 模型目录（默认仓库根 `models/Qwen3-Embedding-0.6B`）。 |
-| `LABELING_ML_PORT` | Python 计算服务（默认 8765）、`ml-stop` | 计算服务端口。 |
+| `LABELING_PYTHON` | `apps/model/scripts/start.mjs` | 本地 Python 解释器路径（默认依次查找仓库根 `.venv` 与 `apps/model/.venv`）。 |
+| `LABELING_MODEL_PATH` | Python 计算服务 | 本地 `Qwen3-Embedding-0.6B` 模型目录（默认依次查找 `apps/model/models` 与仓库根 `models`）。 |
+| `LABELING_ML_PORT` | Python 计算服务（默认 8765）、`apps/model/scripts/stop.mjs` | 计算服务端口。 |
 | `LABELING_ML_URL` | Next 服务端、真实 Qwen 烟雾测试 | Next 访问计算服务的 URL；默认按 `LABELING_ML_PORT` 拼 `http://127.0.0.1:<port>`。 |
 | `LABELING_REAL_ML_SMOKE` | Vitest 的 opt-in 真实 Qwen 烟雾 | 设为 `1` 才运行真实模型烟雾（默认跳过）。 |
 
@@ -305,7 +307,8 @@ pnpm exec vitest run apps/web/tests/real-acceptance.smoke.test.ts  # 票 06 验�
 ## 文档索引
 
 - [docs/e2e-acceptance.md](docs/e2e-acceptance.md) — 票 06 真实浏览器验收证据（pre-review-fix 历史）、ticket/07 修复后的 API 复验（§12）与 ticket/08 post-review-fix 最终浏览器验收（§13，当前结果）。
-- [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md) — 本地 Qwen3-Embedding-0.6B 环境与性能调研（2026-12-25，RTX 2050 4 GiB 实测，保留原文）。基准脚本 `benchmark_embedding.py` 与 `benchmark_results.json` / `benchmark_cpu_short.json` 保持原样。
+- [apps/model/README.md](apps/model/README.md) — 模型侧归属说明、启动/停止、依赖安装与基准索引。
+- [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md) — 本地 Qwen3-Embedding-0.6B 环境与性能调研（2026-12-25，RTX 2050 4 GiB 实测，保留原文）；基准脚本与结果现位于 `apps/model/benchmark/`。
 - [docs/ml-service.md](docs/ml-service.md) — 计算服务协议、运行配置/制品/缓存/重试与真实烟雾。
 - [docs/labeling-review.md](docs/labeling-review.md) — 复核状态形状、抽样、LLM 请求与解析、标签/覆写/拆分/保护对/门禁的 API 与语义。
 - [docs/predictor-test.md](docs/predictor-test.md) — 不可变预测版本、发布门禁、阈值校准、在线预测、测试记录/判定/纠错池与 `/test` 页面。
