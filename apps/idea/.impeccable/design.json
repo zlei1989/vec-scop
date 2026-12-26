@@ -1,0 +1,772 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-26T20:44:00+08:00",
+  "title": "Design System: 从日志，到等级",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#fbf8f3",
+        "tonalRamp": [
+          "#0d0b08",
+          "#272521",
+          "#44423e",
+          "#63615d",
+          "#84827d",
+          "#a7a4a0",
+          "#ccc9c4",
+          "#f1eee9"
+        ]
+      },
+      "paper-deep": {
+        "role": "neutral",
+        "displayName": "Deep Paper",
+        "canonical": "#f3ebe0",
+        "tonalRamp": [
+          "#0f0a04",
+          "#2a241c",
+          "#474138",
+          "#676057",
+          "#888177",
+          "#aba499",
+          "#d0c8bd",
+          "#f5ede2"
+        ]
+      },
+      "paper-light": {
+        "role": "neutral",
+        "displayName": "Plate Paper",
+        "canonical": "#fffdfb",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#262523",
+          "#434240",
+          "#63615f",
+          "#848280",
+          "#a6a4a3",
+          "#cbc9c7",
+          "#f0eeec"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#171614",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262523",
+          "#434240",
+          "#62615f",
+          "#83827f",
+          "#a6a5a2",
+          "#cac9c6",
+          "#f0eeeb"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "#2a2520",
+        "tonalRamp": [
+          "#0f0a06",
+          "#29241f",
+          "#46413c",
+          "#66605a",
+          "#87817b",
+          "#aaa49d",
+          "#cfc8c1",
+          "#f4ede6"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#6e6257",
+        "tonalRamp": [
+          "#120903",
+          "#2d2319",
+          "#4b4035",
+          "#6b5f54",
+          "#8c8074",
+          "#afa296",
+          "#d4c7ba",
+          "#faecdf"
+        ]
+      },
+      "muted-2": {
+        "role": "neutral",
+        "displayName": "Quiet Ink",
+        "canonical": "#7b6a5c",
+        "tonalRamp": [
+          "#140801",
+          "#302215",
+          "#4e3f32",
+          "#6e5e50",
+          "#907f70",
+          "#b3a192",
+          "#d8c5b6",
+          "#feeada"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e6dcd0",
+        "tonalRamp": [
+          "#100a03",
+          "#2b241b",
+          "#494137",
+          "#686055",
+          "#8a8176",
+          "#ada398",
+          "#d1c8bc",
+          "#f7ede1"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#d3c3b3",
+        "tonalRamp": [
+          "#130901",
+          "#2e2216",
+          "#4d3f32",
+          "#6d5e50",
+          "#8e7f71",
+          "#b1a292",
+          "#d6c6b6",
+          "#fcebdb"
+        ]
+      },
+      "red": {
+        "role": "primary",
+        "displayName": "Signal Red",
+        "canonical": "#c73525",
+        "tonalRamp": [
+          "#1e0000",
+          "#4c0200",
+          "#800700",
+          "#b31d0f",
+          "#db4937",
+          "#ff7460",
+          "#ffb3a6",
+          "#ffe9e5"
+        ]
+      },
+      "red-deep": {
+        "role": "primary",
+        "displayName": "Signal Red · Pressed",
+        "canonical": "#a92a1e",
+        "tonalRamp": [
+          "#1f0000",
+          "#4d0100",
+          "#800300",
+          "#ab2c20",
+          "#d35243",
+          "#fb7765",
+          "#ffb3a7",
+          "#ffe9e5"
+        ]
+      },
+      "red-soft": {
+        "role": "primary",
+        "displayName": "Signal Red · Soft",
+        "canonical": "#d95b49",
+        "tonalRamp": [
+          "#1e0000",
+          "#4c0300",
+          "#7f0800",
+          "#aa2f20",
+          "#d15443",
+          "#fa7865",
+          "#ffb3a6",
+          "#ffe9e5"
+        ]
+      },
+      "red-on-dark": {
+        "role": "primary",
+        "displayName": "Signal Red · Dark Plate",
+        "canonical": "#e66c5b",
+        "tonalRamp": [
+          "#1f0000",
+          "#4c0100",
+          "#800400",
+          "#a73226",
+          "#cf5747",
+          "#f77b69",
+          "#ffb3a6",
+          "#ffe9e5"
+        ]
+      },
+      "ochre": {
+        "role": "secondary",
+        "displayName": "Tool Ochre",
+        "canonical": "#b07a37",
+        "tonalRamp": [
+          "#140800",
+          "#371f00",
+          "#5e3900",
+          "#885401",
+          "#ab7632",
+          "#d09856",
+          "#f7bd7a",
+          "#ffebd5"
+        ]
+      },
+      "slate": {
+        "role": "secondary",
+        "displayName": "Inferred Slate",
+        "canonical": "#5c6f84",
+        "tonalRamp": [
+          "#010c1b",
+          "#162638",
+          "#324457",
+          "#516378",
+          "#71849a",
+          "#93a7be",
+          "#b7cce3",
+          "#e3f0ff"
+        ]
+      },
+      "teal": {
+        "role": "secondary",
+        "displayName": "Data Teal",
+        "canonical": "#3f7768",
+        "tonalRamp": [
+          "#000f0a",
+          "#002d23",
+          "#104d40",
+          "#356d5f",
+          "#578f80",
+          "#7ab3a2",
+          "#9dd8c6",
+          "#c2fdeb"
+        ]
+      },
+      "olive": {
+        "role": "secondary",
+        "displayName": "Data Olive",
+        "canonical": "#6f7a43",
+        "tonalRamp": [
+          "#0a0d00",
+          "#222900",
+          "#3e470e",
+          "#5d6731",
+          "#7e8951",
+          "#a0ac73",
+          "#c4d196",
+          "#e9f7bb"
+        ]
+      },
+      "plum": {
+        "role": "secondary",
+        "displayName": "Data Plum",
+        "canonical": "#7b5b79",
+        "tonalRamp": [
+          "#180117",
+          "#351934",
+          "#543652",
+          "#755573",
+          "#977695",
+          "#bb98b8",
+          "#e0bcdd",
+          "#ffe5fd"
+        ]
+      },
+      "ruby": {
+        "role": "secondary",
+        "displayName": "Data Ruby",
+        "canonical": "#8d3a2b",
+        "tonalRamp": [
+          "#1e0100",
+          "#4a0600",
+          "#732215",
+          "#984434",
+          "#be6655",
+          "#e48876",
+          "#ffb4a4",
+          "#ffe9e4"
+        ]
+      },
+      "umber": {
+        "role": "secondary",
+        "displayName": "Data Umber",
+        "canonical": "#8a6a4f",
+        "tonalRamp": [
+          "#150700",
+          "#381e03",
+          "#583b21",
+          "#795a3f",
+          "#9c7b5f",
+          "#c09d81",
+          "#e5c2a4",
+          "#ffead9"
+        ]
+      },
+      "pink": {
+        "role": "surface",
+        "displayName": "Result Pink",
+        "canonical": "#fbe9e5",
+        "tonalRamp": [
+          "#130806",
+          "#2e211f",
+          "#4c3e3b",
+          "#6c5d5a",
+          "#8e7e7b",
+          "#b1a19d",
+          "#d6c5c1",
+          "#fceae6"
+        ]
+      },
+      "pink-deep": {
+        "role": "surface",
+        "displayName": "Result Pink · Edge",
+        "canonical": "#f5d5cf",
+        "tonalRamp": [
+          "#180503",
+          "#351e1a",
+          "#543b36",
+          "#755a55",
+          "#977b75",
+          "#bb9d97",
+          "#e0c1bb",
+          "#ffe9e5"
+        ]
+      },
+      "cream": {
+        "role": "surface",
+        "displayName": "Method Cream",
+        "canonical": "#f1e7da",
+        "tonalRamp": [
+          "#100a03",
+          "#2b241a",
+          "#494136",
+          "#686055",
+          "#8a8175",
+          "#ada397",
+          "#d1c8bb",
+          "#f7ede0"
+        ]
+      },
+      "cream-2": {
+        "role": "surface",
+        "displayName": "Library Cream",
+        "canonical": "#f8f2ea",
+        "tonalRamp": [
+          "#0e0a06",
+          "#29241e",
+          "#46413b",
+          "#65605a",
+          "#87817a",
+          "#aaa49c",
+          "#cec8c1",
+          "#f3ede6"
+        ]
+      },
+      "dark": {
+        "role": "surface",
+        "displayName": "Dark Plate",
+        "canonical": "#171614",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262523",
+          "#434240",
+          "#62615f",
+          "#83827f",
+          "#a6a5a2",
+          "#cac9c6",
+          "#f0eeeb"
+        ]
+      },
+      "cream-on-dark": {
+        "role": "neutral",
+        "displayName": "Cream on Dark",
+        "canonical": "#f7f1e7",
+        "tonalRamp": [
+          "#0e0b05",
+          "#29241d",
+          "#464139",
+          "#666158",
+          "#878279",
+          "#aaa49b",
+          "#cec8bf",
+          "#f4eee4"
+        ]
+      },
+      "cream-on-dark-soft": {
+        "role": "neutral",
+        "displayName": "Code Cream",
+        "canonical": "#eadfce",
+        "tonalRamp": [
+          "#110a01",
+          "#2c2417",
+          "#4a4133",
+          "#696051",
+          "#8b8171",
+          "#aea393",
+          "#d2c8b7",
+          "#f8eddc"
+        ]
+      },
+      "cream-dim-on-dark": {
+        "role": "neutral",
+        "displayName": "Dim Cream on Dark",
+        "canonical": "#cdbfaf",
+        "tonalRamp": [
+          "#120901",
+          "#2d2316",
+          "#4b4032",
+          "#6b5f51",
+          "#8d8071",
+          "#b0a293",
+          "#d5c7b7",
+          "#fbecdb"
+        ]
+      },
+      "muted-on-dark": {
+        "role": "neutral",
+        "displayName": "Muted on Dark",
+        "canonical": "#9d8d7d",
+        "tonalRamp": [
+          "#130801",
+          "#2f2215",
+          "#4d3f31",
+          "#6d5e4f",
+          "#8f7f6f",
+          "#b2a291",
+          "#d7c6b5",
+          "#fdebda"
+        ]
+      },
+      "rule-on-dark": {
+        "role": "neutral",
+        "displayName": "Hairline on Dark",
+        "canonical": "rgba(247, 241, 231, 0.16)",
+        "tonalRamp": [
+          "#0e0b05",
+          "#29241d",
+          "#464139",
+          "#666158",
+          "#878279",
+          "#aaa49b",
+          "#cec8bf",
+          "#f4eee4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Cover statement: two-line Chinese title at 58–96px."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Scene question titles and overlay titles at 32–60px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Result names and short in-plate titles at 22–30px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Chinese narrative, ledes and event text; 74ch default measure."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Button and control labels at 13px/600."
+      },
+      "label": {
+        "displayName": "Data Label",
+        "purpose": "Mono plate labels, sources, counts and field captions."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Raw log and code lines at 10.5px/1.72."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Manrope page counts, chapter numerals and level letters."
+      }
+    },
+    "shadows": [
+      {
+        "name": "plate-lift",
+        "value": "0 26px 50px -34px rgba(23, 22, 20, 0.45), 0 2px 0 rgba(23, 22, 20, 0.04)",
+        "purpose": "Only on dark data plates and vector plates; paper surfaces stay flat."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default entering and landing curve."
+      },
+      {
+        "name": "state-change",
+        "value": "200ms ease",
+        "purpose": "Color and border feedback on hover/focus (180–250ms in the build)."
+      },
+      {
+        "name": "page-enter",
+        "value": "520ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Scene enter: opacity plus 18px Y rise."
+      },
+      {
+        "name": "page-exit",
+        "value": "180ms ease-in",
+        "purpose": "Scene exit: opacity plus 12px Y departure."
+      },
+      {
+        "name": "rise-in",
+        "value": "460ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Static data cards rise 10px into place (360ms variant)."
+      },
+      {
+        "name": "umap-collapse",
+        "value": "1350ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "1024-dim vector grid collapses to a dot; 0 / 0.18 / 0.58 / 1 times."
+      },
+      {
+        "name": "umap-flight",
+        "value": "800ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Dot flies to the selected point (220ms source hop)."
+      },
+      {
+        "name": "umap-stamp",
+        "value": "450ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Label stamp settles at the landing point (-2° to -1°)."
+      },
+      {
+        "name": "stamp-in",
+        "value": "600ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Large match stamp rotation/scale settle."
+      },
+      {
+        "name": "scatter-pop",
+        "value": "550ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Scatter points and noise rings appear."
+      },
+      {
+        "name": "scatter-ring",
+        "value": "2200ms ease-out infinite",
+        "purpose": "Current-point ring pulse; suppressed under reduced motion."
+      },
+      {
+        "name": "boot-sweep",
+        "value": "1150ms cubic-bezier(0.16, 1, 0.3, 1) infinite",
+        "purpose": "Boot meter sweep."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-height",
+        "value": "max-height: 860px (min-width: 1100px)"
+      },
+      {
+        "name": "wide",
+        "value": "1120px"
+      },
+      {
+        "name": "tablet",
+        "value": "1024px"
+      },
+      {
+        "name": "running-head",
+        "value": "980px"
+      },
+      {
+        "name": "compact-shell",
+        "value": "860px"
+      },
+      {
+        "name": "shell",
+        "value": "820px"
+      },
+      {
+        "name": "library",
+        "value": "760px"
+      },
+      {
+        "name": "scene",
+        "value": "720px"
+      },
+      {
+        "name": "mobile",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Entry and shell primary action: ink pill, signal-red hover and 1px press; the cover scales it to 46px.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">\n  开始\n  <svg width=\"15\" height=\"15\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\" focusable=\"false\">\n    <path d=\"M3 8h10M8.5 3.5 13 8l-4.5 4.5\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n  </svg>\n</button>",
+      "css": ".ds-btn-primary {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 10px;\n  min-height: 42px;\n  padding: 0 22px;\n  border: 1px solid var(--ink, #171614);\n  border-radius: 999px;\n  background: var(--ink, #171614);\n  color: var(--cream-on-dark, #f7f1e7);\n  font-family: var(--font-sans, \"Noto Sans SC Variable\", \"Noto Sans SC\", sans-serif);\n  font-size: 13px;\n  font-weight: 600;\n  letter-spacing: 0.01em;\n  line-height: 1;\n  white-space: nowrap;\n  cursor: pointer;\n  appearance: none;\n  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, transform 0.22s ease;\n}\n.ds-btn-primary:hover {\n  border-color: var(--red, #c73525);\n  background: var(--red, #c73525);\n  color: var(--cream-on-dark, #f7f1e7);\n}\n.ds-btn-primary:active { transform: translateY(1px); }\n.ds-btn-primary:focus-visible { outline: 2px solid var(--red, #c73525); outline-offset: 3px; }\n.ds-btn-primary svg { flex: 0 0 auto; }"
+    },
+    {
+      "name": "Secondary / Navigation Button",
+      "kind": "nav",
+      "refersTo": "button-nav",
+      "description": "Footer round-trip control in plate paper; the next variant inks its border and fills signal red on hover.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"上一步与下一步\">\n  <button class=\"ds-nav-btn\" type=\"button\" disabled>\n    <svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\" focusable=\"false\">\n      <path d=\"M13 8H3M7.5 3.5 3 8l4.5 4.5\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    </svg>\n    <span>上一步</span>\n  </button>\n  <button class=\"ds-nav-btn ds-nav-btn--next\" type=\"button\">\n    <span>下一步</span>\n    <svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\" focusable=\"false\">\n      <path d=\"M3 8h10M8.5 3.5 13 8l-4.5 4.5\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    </svg>\n  </button>\n</nav>",
+      "css": ".ds-nav {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n}\n.ds-nav-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  min-height: 34px;\n  padding: 0 16px;\n  border: 1px solid var(--rule-strong, #d3c3b3);\n  border-radius: 999px;\n  background: var(--paper-light, #fffdfb);\n  color: var(--muted, #6e6257);\n  font-family: var(--font-sans, \"Noto Sans SC Variable\", \"Noto Sans SC\", sans-serif);\n  font-size: 12px;\n  line-height: 1;\n  white-space: nowrap;\n  cursor: pointer;\n  appearance: none;\n  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;\n}\n.ds-nav-btn:not([disabled]):hover {\n  border-color: var(--red, #c73525);\n  color: var(--red, #c73525);\n}\n.ds-nav-btn--next {\n  border-color: var(--ink, #171614);\n  color: var(--ink, #171614);\n  font-weight: 600;\n}\n.ds-nav-btn--next:not([disabled]):hover {\n  border-color: var(--red, #c73525);\n  background: var(--red, #c73525);\n  color: var(--paper-light, #fffdfb);\n}\n.ds-nav-btn[disabled] {\n  border-color: var(--rule, #e6dcd0);\n  background: transparent;\n  color: var(--muted-2, #7b6a5c);\n  opacity: 0.38;\n  cursor: not-allowed;\n}\n.ds-nav-btn:focus-visible { outline: 2px solid var(--red, #c73525); outline-offset: 3px; }\n.ds-nav-btn svg { flex: 0 0 auto; }"
+    },
+    {
+      "name": "Library Switch",
+      "kind": "chip",
+      "refersTo": "library-switch",
+      "description": "Square segmented switch between human input and model output; the active segment is an ink block with a mono count.",
+      "html": "<div class=\"ds-lib-switch\" role=\"group\" aria-label=\"切换标签库\">\n  <span class=\"ds-lib-switch-label\">正在建</span>\n  <button class=\"ds-lib-switch-btn ds-lib-switch-btn--active\" type=\"button\" aria-pressed=\"true\">\n    <span>人类输入</span><span class=\"ds-lib-switch-count\">118</span>\n  </button>\n  <button class=\"ds-lib-switch-btn\" type=\"button\" aria-pressed=\"false\">\n    <span>模型输出</span><span class=\"ds-lib-switch-count\">78</span>\n  </button>\n</div>",
+      "css": ".ds-lib-switch {\n  display: inline-flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 0;\n}\n.ds-lib-switch-label {\n  margin-right: 10px;\n  color: var(--muted-2, #7b6a5c);\n  font-family: var(--font-sans, \"Noto Sans SC Variable\", \"Noto Sans SC\", sans-serif);\n  font-size: 10px;\n  letter-spacing: 0.04em;\n  white-space: nowrap;\n}\n.ds-lib-switch-btn {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  padding: 7px 10px;\n  border: 1px solid var(--rule-strong, #d3c3b3);\n  background: transparent;\n  color: var(--muted, #6e6257);\n  font-family: var(--font-sans, \"Noto Sans SC Variable\", \"Noto Sans SC\", sans-serif);\n  font-size: 11px;\n  line-height: 1;\n  white-space: nowrap;\n  cursor: pointer;\n  appearance: none;\n  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;\n}\n.ds-lib-switch-btn + .ds-lib-switch-btn { border-left-width: 0; }\n.ds-lib-switch-btn:hover { color: var(--ink, #171614); }\n.ds-lib-switch-btn--active {\n  border-color: var(--ink, #171614);\n  background: var(--ink, #171614);\n  color: var(--cream-on-dark, #f7f1e7);\n}\n.ds-lib-switch-btn--active:hover { color: var(--cream-on-dark, #f7f1e7); }\n.ds-lib-switch-btn:focus-visible { outline: 2px solid var(--red, #c73525); outline-offset: 3px; }\n.ds-lib-switch-count {\n  font-family: var(--font-mono, \"JetBrains Mono Variable\", \"SFMono-Regular\", monospace);\n  font-size: 9px;\n  opacity: 0.62;\n}"
+    },
+    {
+      "name": "Provenance Chip",
+      "kind": "chip",
+      "refersTo": "provenance-chip",
+      "description": "Mono pink provenance mark '示意语料' plus a red-outline unreviewed-status chip.",
+      "html": "<div class=\"ds-prov\">\n  <span class=\"ds-prov-chip\">示意语料</span>\n  <span class=\"ds-prov-caution\">LLM 命名直接入库 · 未人工复核</span>\n</div>",
+      "css": ".ds-prov {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n.ds-prov-chip {\n  padding: 2px 7px;\n  border: 1px solid var(--pink-deep, #f5d5cf);\n  background: var(--pink, #fbe9e5);\n  color: var(--red, #c73525);\n  font-family: var(--font-mono, \"JetBrains Mono Variable\", \"SFMono-Regular\", monospace);\n  font-size: 8.5px;\n  letter-spacing: 0.04em;\n  line-height: 1.4;\n  white-space: nowrap;\n}\n.ds-prov-caution {\n  padding: 3px 8px;\n  border: 1px solid var(--red, #c73525);\n  background: transparent;\n  color: var(--red, #c73525);\n  font-family: var(--font-sans, \"Noto Sans SC Variable\", \"Noto Sans SC\", sans-serif);\n  font-size: 9px;\n  line-height: 1.4;\n  white-space: nowrap;\n}"
+    },
+    {
+      "name": "Dark Data Plate",
+      "kind": "card",
+      "refersTo": "plate-dark",
+      "description": "The only dark material: cropped raw log/code plate with inner hairline, code cream and the plate-lift shadow.",
+      "html": "<div class=\"ds-plate-wrap\">\n  <span class=\"ds-crop ds-crop--tl\"></span>\n  <span class=\"ds-crop ds-crop--tr\"></span>\n  <span class=\"ds-crop ds-crop--bl\"></span>\n  <span class=\"ds-crop ds-crop--br\"></span>\n  <div class=\"ds-plate ds-plate--dark\">\n    <div class=\"ds-plate-head\">\n      <span class=\"ds-plate-label\">原始调用 · bash</span>\n      <span class=\"ds-plate-note\">arguments 展开</span>\n    </div>\n    <div class=\"ds-plate-body\">\n      <div class=\"ds-code-line\"><span class=\"ds-code-no\">01</span><span class=\"ds-code-content\">{</span></div>\n      <div class=\"ds-code-line\"><span class=\"ds-code-no\">02</span><span class=\"ds-code-content\">  <span class=\"ds-code-key\">\"description\"</span>: <span class=\"ds-code-string\">\"Syntax check modified project-a modules\"</span>,</span></div>\n      <div class=\"ds-code-line\"><span class=\"ds-code-no\">03</span><span class=\"ds-code-content\">  <span class=\"ds-code-key\">\"command\"</span>: <span class=\"ds-code-string\">\"cd project-a && node --check lib/exchange-log.js && echo OK\"</span></span></div>\n      <div class=\"ds-code-line\"><span class=\"ds-code-no\">04</span><span class=\"ds-code-content\">}</span></div>\n    </div>\n  </div>\n</div>",
+      "css": ".ds-plate-wrap { position: relative; }\n.ds-crop {\n  position: absolute;\n  z-index: 2;\n  width: 9px;\n  height: 9px;\n  border: 0 solid var(--rule-strong, #d3c3b3);\n  pointer-events: none;\n}\n.ds-crop--tl { top: -7px; left: -7px; border-top-width: 1px; border-left-width: 1px; }\n.ds-crop--tr { top: -7px; right: -7px; border-top-width: 1px; border-right-width: 1px; }\n.ds-crop--bl { bottom: -7px; left: -7px; border-bottom-width: 1px; border-left-width: 1px; }\n.ds-crop--br { right: -7px; bottom: -7px; border-right-width: 1px; border-bottom-width: 1px; }\n.ds-plate {\n  position: relative;\n  min-width: 0;\n  border: 1px solid var(--dark, #171614);\n  background: var(--dark, #171614);\n  color: var(--cream-on-dark, #f7f1e7);\n  font-family: var(--font-sans, \"Noto Sans SC Variable\", \"Noto Sans SC\", sans-serif);\n}\n.ds-plate--dark {\n  overflow: hidden;\n  padding: 14px 16px 16px;\n  box-shadow: var(--shadow-plate, 0 26px 50px -34px rgba(23, 22, 20, 0.45), 0 2px 0 rgba(23, 22, 20, 0.04));\n}\n.ds-plate--dark::before {\n  content: \"\";\n  position: absolute;\n  inset: 6px;\n  border: 1px solid rgba(247, 241, 231, 0.06);\n  pointer-events: none;\n}\n.ds-plate-head {\n  position: relative;\n  z-index: 1;\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 16px;\n  margin-bottom: 12px;\n  padding-bottom: 8px;\n  border-bottom: 1px solid var(--rule-on-dark, rgba(247, 241, 231, 0.16));\n}\n.ds-plate-label {\n  color: var(--red-on-dark, #e66c5b);\n  font-family: var(--font-mono, \"JetBrains Mono Variable\", \"SFMono-Regular\", monospace);\n  font-size: 9.5px;\n  font-weight: 500;\n  letter-spacing: 0.08em;\n  line-height: 1.4;\n}\n.ds-plate-note {\n  color: var(--muted-on-dark, #9d8d7d);\n  font-family: var(--font-mono, \"JetBrains Mono Variable\", \"SFMono-Regular\", monospace);\n  font-size: 9px;\n  letter-spacing: 0.03em;\n  line-height: 1.4;\n}\n.ds-plate-body { position: relative; z-index: 1; }\n.ds-code-line {\n  display: flex;\n  gap: 12px;\n  min-width: max-content;\n  color: var(--cream-on-dark-soft, #eadfce);\n  font-family: var(--font-mono, \"JetBrains Mono Variable\", \"SFMono-Regular\", monospace);\n  font-size: 10.5px;\n  line-height: 1.72;\n  white-space: pre;\n}\n.ds-code-no {\n  flex: 0 0 auto;\n  width: 18px;\n  color: var(--muted-on-dark, #9d8d7d);\n  font-size: 9px;\n  opacity: 0.55;\n  text-align: right;\n  user-select: none;\n}\n.ds-code-content { white-space: pre; }\n.ds-code-key { color: #e4b58d; }\n.ds-code-string { color: var(--cream-on-dark, #f7f1e7); }\n.ds-code-num { color: var(--red-on-dark, #e66c5b); }"
+    },
+    {
+      "name": "Event Card",
+      "kind": "card",
+      "refersTo": "event-card",
+      "description": "Paper card for one human/assistant event with accent square, mono source, clamped body and matched label.",
+      "html": "<article class=\"ds-event-card\">\n  <header class=\"ds-event-head\">\n    <span class=\"ds-event-kind\"><span class=\"ds-event-mark\"></span>人类输入</span>\n    <span class=\"ds-event-source\">msg 2</span>\n  </header>\n  <p class=\"ds-event-text\">联合项目 project-b 一起开发，在`钩子错误详情`增加`原文`+`下载`按钮。方便我回去日志进行排查问题。</p>\n  <footer class=\"ds-event-foot\">\n    <span class=\"ds-event-chars\">73 字</span>\n    <span class=\"ds-event-label ds-event-label--matched\">目标设定</span>\n  </footer>\n</article>",
+      "css": ".ds-event-card {\n  --ds-event-accent: var(--red, #c73525);\n  min-width: 0;\n  margin: 0;\n  padding: 16px 18px 14px;\n  border: 1px solid var(--rule, #e6dcd0);\n  background: var(--paper-light, #fffdfb);\n  color: var(--ink, #171614);\n  font-family: var(--font-sans, \"Noto Sans SC Variable\", \"Noto Sans SC\", sans-serif);\n}\n.ds-event-card--assistant { --ds-event-accent: var(--ochre, #b07a37); }\n.ds-event-card--assistant .ds-event-label--matched { background: var(--cream-2, #f8f2ea); }\n.ds-event-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 14px;\n}\n.ds-event-kind {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--muted, #6e6257);\n  font-size: 11px;\n  letter-spacing: 0.02em;\n}\n.ds-event-mark {\n  width: 7px;\n  height: 7px;\n  flex: 0 0 auto;\n  background: var(--ds-event-accent, var(--red, #c73525));\n}\n.ds-event-source {\n  color: var(--muted-2, #7b6a5c);\n  font-family: var(--font-mono, \"JetBrains Mono Variable\", \"SFMono-Regular\", monospace);\n  font-size: 9px;\n  letter-spacing: 0.02em;\n  white-space: nowrap;\n}\n.ds-event-text {\n  display: -webkit-box;\n  overflow: hidden;\n  margin: 13px 0 0;\n  color: var(--ink, #171614);\n  font-size: clamp(14px, 1.15vw, 16px);\n  font-weight: 500;\n  line-height: 1.7;\n  overflow-wrap: anywhere;\n  white-space: pre-wrap;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 5;\n}\n.ds-event-foot {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  margin-top: 14px;\n  padding-top: 10px;\n  border-top: 1px solid var(--rule, #e6dcd0);\n}\n.ds-event-chars {\n  color: var(--muted-2, #7b6a5c);\n  font-family: var(--font-mono, \"JetBrains Mono Variable\", \"SFMono-Regular\", monospace);\n  font-size: 9.5px;\n}\n.ds-event-label {\n  display: inline-flex;\n  align-items: center;\n  padding: 4px 9px;\n  font-size: 11px;\n  line-height: 1;\n  white-space: nowrap;\n}\n.ds-event-label--pending {\n  border: 1px dashed var(--rule-strong, #d3c3b3);\n  color: var(--muted-2, #7b6a5c);\n}\n.ds-event-label--matched {\n  border: 1px solid var(--ds-event-accent, var(--red, #c73525));\n  background: var(--pink, #fbe9e5);\n  color: var(--ds-event-accent, var(--red, #c73525));\n  font-weight: 600;\n}"
+    },
+    {
+      "name": "Red Stamp",
+      "kind": "custom",
+      "refersTo": "stamp",
+      "description": "Conclusion stamp family: 11px landing label, 9.5px result stamp and 26px match stamp; square, pink ground, red ink.",
+      "html": "<div class=\"ds-stamp-row\">\n  <span class=\"ds-stamp ds-stamp--label\">目标设定</span>\n  <span class=\"ds-stamp ds-stamp--result\">候选</span>\n  <span class=\"ds-stamp ds-stamp--match\">方案确认</span>\n</div>",
+      "css": ".ds-stamp-row {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 18px;\n  font-family: var(--font-sans, \"Noto Sans SC Variable\", \"Noto Sans SC\", sans-serif);\n}\n.ds-stamp {\n  display: inline-flex;\n  align-items: center;\n  border: 1px solid var(--red, #c73525);\n  background: var(--pink, #fbe9e5);\n  color: var(--red, #c73525);\n  line-height: 1;\n  white-space: nowrap;\n}\n.ds-stamp--label { padding: 4px 8px; font-size: 11px; font-weight: 700; }\n.ds-stamp--result { padding: 4px 9px; font-size: 9.5px; letter-spacing: 0.12em; }\n.ds-stamp--match {\n  padding: 8px 14px;\n  font-size: 26px;\n  font-weight: 700;\n  letter-spacing: -0.03em;\n  transform-origin: left center;\n  animation: ds-stamp-in 0.6s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;\n}\n@keyframes ds-stamp-in {\n  from { opacity: 0; transform: rotate(-2deg) scale(1.12); }\n  to { opacity: 1; transform: rotate(-1deg) scale(1); }\n}\n@media (prefers-reduced-motion: reduce) {\n  .ds-stamp--match { animation: none; transform: rotate(-1deg); }\n}"
+    },
+    {
+      "name": "Result L2 Slab",
+      "kind": "card",
+      "refersTo": "result-slab",
+      "description": "Pink-paper conclusion slab with candidate stamp, 80–96px Manrope L2, name and evidence row; never dark.",
+      "html": "<section class=\"ds-result-card\" aria-label=\"候选等级 L2\">\n  <div class=\"ds-result-top\"><span class=\"ds-result-stamp\">候选</span></div>\n  <div class=\"ds-result-letter\">L2</div>\n  <h2 class=\"ds-result-name\">对话式 AI 程序员</h2>\n  <p class=\"ds-result-desc\">任务在一段长会话里推进，出现多轮工具执行，人频繁在中间纠偏、审批。</p>\n  <div class=\"ds-result-evidence\">\n    <span><strong>775</strong> 条消息</span>\n    <span><strong>401</strong> 次工具调用</span>\n    <span><strong>7</strong> 个人类事件</span>\n  </div>\n</section>",
+      "css": ".ds-result-card {\n  position: relative;\n  min-width: 0;\n  overflow: hidden;\n  padding: 17px 21px 15px;\n  border: 1px solid var(--pink-deep, #f5d5cf);\n  background: var(--pink, #fbe9e5);\n  color: var(--ink, #171614);\n  font-family: var(--font-sans, \"Noto Sans SC Variable\", \"Noto Sans SC\", sans-serif);\n}\n.ds-result-top {\n  position: relative;\n  z-index: 1;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 12px;\n  margin-bottom: 11px;\n}\n.ds-result-stamp {\n  padding: 4px 9px;\n  border: 1px solid var(--red, #c73525);\n  color: var(--red, #c73525);\n  font-size: 9.5px;\n  letter-spacing: 0.12em;\n  line-height: 1;\n}\n.ds-result-letter {\n  position: relative;\n  z-index: 1;\n  margin-left: -5px;\n  color: var(--ink, #171614);\n  font-family: var(--font-latin, \"Manrope Variable\", \"Avenir Next\", \"Helvetica Neue\", Arial, sans-serif);\n  font-size: clamp(80px, 8vw, 96px);\n  font-weight: 700;\n  letter-spacing: -0.04em;\n  line-height: 0.8;\n}\n.ds-result-name {\n  position: relative;\n  z-index: 1;\n  margin: 11px 0 0;\n  color: var(--ink, #171614);\n  font-size: clamp(22px, 2.2vw, 30px);\n  font-weight: 600;\n  letter-spacing: -0.03em;\n  line-height: 1.2;\n}\n.ds-result-desc {\n  position: relative;\n  z-index: 1;\n  max-width: 31em;\n  margin: 8px 0 0;\n  color: var(--muted, #6e6257);\n  font-size: 11.5px;\n  line-height: 1.7;\n}\n.ds-result-evidence {\n  position: relative;\n  z-index: 1;\n  display: flex;\n  flex-wrap: wrap;\n  gap: 5px 17px;\n  margin-top: 15px;\n  padding-top: 11px;\n  border-top: 1px solid var(--pink-deep, #f5d5cf);\n  color: var(--muted, #6e6257);\n  font-size: 9.5px;\n}\n.ds-result-evidence strong {\n  color: var(--ink, #171614);\n  font-family: var(--font-mono, \"JetBrains Mono Variable\", \"SFMono-Regular\", monospace);\n  font-size: 11px;\n  font-weight: 500;\n  font-variant-numeric: tabular-nums;\n}"
+    },
+    {
+      "name": "Cream Method Panel",
+      "kind": "card",
+      "refersTo": "method-panel",
+      "description": "HDBSCAN-style method explanation on cream paper: Manrope acronym, mono fact rows and red square bullets.",
+      "html": "<section class=\"ds-method-panel\">\n  <h2 class=\"ds-method-title\">HDBSCAN</h2>\n  <p class=\"ds-method-desc\">先立密度，再决定哪里是簇、哪里是噪声。它不要求簇是球形，也不要求事先知道簇的数量。</p>\n  <dl class=\"ds-method-facts\">\n    <div class=\"ds-method-fact\"><dt class=\"ds-method-key\">minClusterSize</dt><dd class=\"ds-method-value\">5</dd></div>\n    <div class=\"ds-method-fact\"><dt class=\"ds-method-key\">输入</dt><dd class=\"ds-method-value\">118 个 1024 维向量</dd></div>\n    <div class=\"ds-method-fact\"><dt class=\"ds-method-key\">当前图</dt><dd class=\"ds-method-value\">2D 投影 · 仅显示</dd></div>\n  </dl>\n  <ul class=\"ds-method-points\">\n    <li class=\"ds-method-point\">簇 = 足够密、彼此可达的区域。</li>\n    <li class=\"ds-method-point\">噪声 = 密度不足的点，不强行归到最近簇。</li>\n    <li class=\"ds-method-point\">聚类在 1024 维上算，不在 2D 图上算。</li>\n  </ul>\n</section>",
+      "css": ".ds-method-panel {\n  position: relative;\n  min-width: 0;\n  overflow: hidden;\n  padding: 16px 18px 14px;\n  border: 1px solid var(--rule-strong, #d3c3b3);\n  background: var(--cream, #f1e7da);\n  color: var(--ink, #171614);\n  font-family: var(--font-sans, \"Noto Sans SC Variable\", \"Noto Sans SC\", sans-serif);\n}\n.ds-method-title {\n  margin: 0;\n  color: var(--ink, #171614);\n  font-family: var(--font-latin, \"Manrope Variable\", \"Avenir Next\", \"Helvetica Neue\", Arial, sans-serif);\n  font-size: clamp(36px, 4.2vw, 56px);\n  font-weight: 700;\n  letter-spacing: -0.04em;\n  line-height: 0.95;\n}\n.ds-method-desc {\n  max-width: 28em;\n  margin: 12px 0 0;\n  color: var(--muted, #6e6257);\n  font-size: 10.5px;\n  line-height: 1.75;\n  text-wrap: pretty;\n}\n.ds-method-facts {\n  display: grid;\n  margin: 14px 0 0;\n  padding: 0;\n  border-top: 1px solid var(--rule-strong, #d3c3b3);\n}\n.ds-method-fact {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 14px;\n  padding: 8px 0;\n  border-bottom: 1px solid var(--rule, #e6dcd0);\n}\n.ds-method-key { color: var(--muted-2, #7b6a5c); font-size: 9.5px; }\n.ds-method-value {\n  margin: 0;\n  color: var(--ink, #171614);\n  font-family: var(--font-mono, \"JetBrains Mono Variable\", \"SFMono-Regular\", monospace);\n  font-size: 10px;\n  text-align: right;\n}\n.ds-method-points {\n  display: grid;\n  gap: 6px;\n  margin: 12px 0 0;\n  padding: 0;\n  list-style: none;\n}\n.ds-method-point {\n  position: relative;\n  padding-left: 11px;\n  color: var(--muted, #6e6257);\n  font-size: 9.5px;\n  line-height: 1.55;\n}\n.ds-method-point::before {\n  content: \"\";\n  position: absolute;\n  top: 0.64em;\n  left: 0;\n  width: 4px;\n  height: 4px;\n  background: var(--red, #c73525);\n}"
+    }
+  ],
+  "narrative": {
+    "northStar": "纸本工作底稿 / 证据标本页",
+    "overview": "这是一套把内部方法讲解当作纸本工作底稿的视觉世界：一次真实调用的证据链被拆成可点击的分幕标本页。纸白是地面，墨是文字与规则，信号红只在事实发生转折、动作出现或结论落定时出现。每一幕只推进一次转换；读者看到的是一张排好的图版，不是仪表盘、卡片墙或营销落地页。\n\n版式以中文大标题和细线表格建立层级。数据有自己的声部：Manrope 承担数字与拉丁字母，JetBrains Mono 承担日志、代码、计数与说明标签，Noto Sans SC 承担中文标题、正文和界面。图版四角有裁切标记；深色只留给原始日志、代码与向量渲染；结论与方法分别坐在结果粉纸和奶油纸上，像盖章的标本签。\n\n系统明确拒绝装饰性眉题、圆角卡片堆叠、渐变文字、玻璃拟态和零偏移光晕。材质只有两种：纸面和一块会被抬起的深色数据台。键盘焦点、减少动态的终态、漫游焦点读数和自定义细红滚动条是这个世界的一部分，不是附加项。",
+    "keyCharacteristics": [
+      "纸本工作底稿：纸白为地，墨为字与规则，信号红只标转折、动作与结论；红色是证据，不是装饰。",
+      "版式先于信息密度：大号中文标题、宽留白、1px 细线、左右对照，以及四角裁切的图版。",
+      "深色是材料而非主题：只有原始日志、代码与向量渲染使用深色图版；结论与方法坐在纸面上。",
+      "方形是默认形：图版与页内动作 0px 直角，往返导航为药丸，数据点为圆形。",
+      "数据有声部：Noto Sans SC 讲中文，Manrope 报数字与拉丁，JetBrains Mono 记录日志、代码与计数。",
+      "运动解释因果：UMAP 先塌缩、再飞行、后盖章；减少动态时直接给终态。",
+      "明确拒绝：装饰性眉题、圆角卡片墙、渐变文字、玻璃拟态、彩色侧条。",
+      "无障碍是系统的一部分：焦点环、漫游焦点与方向键读数、减少动态终态、细红滚动条、红底选区、表格数字。"
+    ],
+    "rules": [
+      {
+        "name": "The Signal Rule",
+        "body": "信号红只标记事实的转折、动作与结论：人类输入、当前步骤、开始/下一步、判定与印章，以及承担来源/身份说明的小图版标签。它不做大面积装饰底色；出现红色，读者应能指出它标记的是变化、决定，还是一条真实证据的身份。",
+        "section": "colors"
+      },
+      {
+        "name": "The Dark Plate Rule",
+        "body": "深色只用于原始日志、代码与向量渲染。结果、方法解释和流程连接留在纸上（pink、cream、cream-2）；不要把整套页面或普通内容卡换成深色主题。",
+        "section": "colors"
+      },
+      {
+        "name": "The Data Ink Rule",
+        "body": "赭、青灰、青、橄榄、紫、红褐、棕是证据与标签库的数据色，只用于点、簇、图例和数据标签等编码；它们不是按钮、导航或页面的强调色。",
+        "section": "colors"
+      },
+      {
+        "name": "The Measure Rule",
+        "body": "正文默认 74ch；总览页在自托管 Noto Sans SC 下用 44.4em 还原原来的物理行长；标签库各幕和主线的 UMAP、匹配幕标题区撑满场景宽度，避免较长解释在词中断行。不要按旧系统字体的字宽重估，也不要把所有场景统一收紧。",
+        "section": "typography"
+      },
+      {
+        "name": "The Data Voice Rule",
+        "body": "中文标题、正文和控件用 Noto Sans SC；页码、序号、L2 字母等数字与拉丁声部用 Manrope；日志、代码、计数、字段和数据标签用 JetBrains Mono，并保持表格数字。三套声部不互相替代。",
+        "section": "typography"
+      },
+      {
+        "name": "The No Kicker Rule",
+        "body": "标题之上不放装饰性眉题；小标签只在图版头、字段旁、结论和导航里承担真实信息。",
+        "section": "typography"
+      },
+      {
+        "name": "The Single-Screen Step Rule",
+        "body": "目标是在 1440×900 下一次点击只推进一步，一幕在舞台内完整呈现；顶栏与页脚固定，只有舞台在必要时滚动。短屏笔记本用 compact 覆盖保持这一幕；较窄视口（≤1024px）才允许网格塌成单列并让舞台滚动，移动端进一步纵向堆叠。当前 1440×900 与 1280×800 下全部 25 幕都在舞台内完整呈现；1024px 及以下才允许网格单列与舞台滚动。",
+        "section": "layout"
+      },
+      {
+        "name": "The Soft Plate Rule",
+        "body": "纸面平；唯一阴影是 `--shadow-plate`，并且只落在深色数据图版与向量图版上。不要零偏移光晕、玻璃或悬浮阴影。",
+        "section": "elevation"
+      },
+      {
+        "name": "The Square Plate Rule",
+        "body": "图版、卡片、表格、标签、结果块和页内动作都是直角（0px）；只有往返控制（开始、上一步/下一步、关闭）是 999px 药丸，数据点与图例点是 50% 圆。",
+        "section": "shapes"
+      },
+      {
+        "name": "The Crop-Mark Rule",
+        "body": "独立图版默认以四枚 9×9px、离角 7px 的裁切标记装裱，深色图版再加一条内缩 6px 的细内框；嵌在动作链中的图版可隐藏裁切标记。",
+        "section": "shapes"
+      },
+      {
+        "name": "The Landing Rule",
+        "body": "UMAP 的栅格先塌缩成点，点再落到选中位置，最后才盖上红色标签；这个顺序就是解释。不要把标签先于落点出现，也不要把它当作无限循环的装饰。",
+        "section": "components"
+      },
+      {
+        "name": "The Reduced-Motion End State Rule",
+        "body": "开启 `prefers-reduced-motion` 时，直接呈现落点与标签、散点和静态图；不播放塌缩、飞行、盖章与循环点环，但终态必须与正常播放相同。",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do 从纸面出发，把 Signal Red 限制在转折、当前状态、动作、结论/印章与承担来源/身份说明的小图版标签上；不要把它变成大面积装饰底色。",
+      "Do 把深色图版留给原始日志、代码和向量渲染；结果、方法、流程连接留在纸上。",
+      "Do 通过字体 token 使用三套自托管声部：Noto Sans SC 讲中文，Manrope 报数字与拉丁，JetBrains Mono 记日志、代码、计数。",
+      "Do 把场景导语控制在 74ch；总览页用 44.4em；标签库各幕与主线的 UMAP、匹配幕标题区撑满场景宽度。",
+      "Do 用 1px 细线和方形图版组织页面；999px 只给往返控制，50% 只给数据点和图例点。",
+      "Do 只给深色数据/向量图版使用 `--shadow-plate`；其他表面保持平的。",
+      "Do 保留无障碍基线：焦点环、标签库的漫游焦点和方向键读数、减少动态的终态、细红滚动条、红底选区、表格数字和 44px 命中区（顶栏 64px、入口 CTA 46px；小控件扩大命中区）。",
+      "Do 在 1440×900 下保持一步一屏；短屏笔记本用 compact 覆盖，而不是缩小整页。",
+      "Do 在新表面引入示意数字时，用粉色证据 chip、图版标签或方法页标出「示意语料 / 真实结构 / 演示规则」，不让示意数字看起来像日志事实。"
+    ],
+    "donts": [
+      "Don't 做圆角卡片墙或把浮起卡片排成仪表盘；用细线、分栏和图版组织内容。",
+      "Don't 加装饰性眉题、渐变文字、玻璃/backdrop blur、零偏移光晕阴影或彩色侧条。",
+      "Don't 把深色用作普通内容、结果、方法或整页主题。",
+      "Don't 把标签库数据色（赭、青灰、青、橄榄、紫、红褐、棕）拿去做按钮、导航、焦点或页面强调色。",
+      "Don't 依赖机器上安装的 Avenir Next、PingFang SC 或 SF Mono 作为主字体；它们只是回退。",
+      "Don't 让 UMAP 的塌缩/盖章变成循环装饰；它只解释一个点的落点。",
+      "Don't 按旧系统字体的字宽重调导语行长；自托管 Noto Sans SC 的 74ch、总览页的 44.4em 例外与建库 / UMAP / 匹配幕的满宽标题区是当前规则。",
+      "Don't 用通用圆角 Badge 取代红章、证据 chip 或方框标签。",
+      "Don't 去掉焦点轮廓，或给减少动态模式一个不同的最终画面。"
+    ]
+  }
+}

@@ -1,0 +1,194 @@
+/* -------------------------------------------------------
+   Independent home (/)
+   No deck chrome. The title, the three chapter entries and the
+   two floating utilities carry the whole page.
+------------------------------------------------------- */
+
+.home {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(
+    100dvh - var(--stage-pad-top) - var(--stage-pad-bottom)
+  );
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(320px, 0.84fr);
+  gap: clamp(44px, 6.4vw, 96px);
+  align-items: stretch;
+}
+
+.home-copy {
+  min-width: 0;
+}
+
+.home-nav {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-left: clamp(24px, 3vw, 42px);
+  border-left: 1px solid var(--rule);
+}
+
+.home-chapter {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: 46px minmax(0, 1fr) 18px;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  padding: 20px 0;
+  border: 0;
+  border-top: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  transition: color 0.22s ease;
+}
+
+.home-chapter:last-child {
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.home-chapter-index {
+  align-self: start;
+  margin-top: 0.22em;
+  color: var(--red);
+  font-family: var(--font-latin);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.home-chapter-title {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: clamp(30px, 3.25vw, 48px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  text-wrap: balance;
+  transition: color 0.22s ease;
+}
+
+.home-chapter > svg {
+  color: var(--rule-strong);
+  transition:
+    color 0.22s ease,
+    transform 0.22s ease;
+}
+
+.home-chapter:hover .home-chapter-title,
+.home-chapter:focus-visible .home-chapter-title {
+  color: var(--red);
+}
+
+.home-chapter:hover > svg,
+.home-chapter:focus-visible > svg {
+  color: var(--red);
+  transform: translateX(4px);
+}
+
+.home-chapter:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 4px;
+}
+
+.home-tools {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+}
+
+.home-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.home-tool kbd {
+  min-width: 24px;
+  height: 24px;
+}
+
+.home-tool:hover {
+  color: var(--ink);
+}
+
+.home-tool:hover kbd {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.home-tool:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+
+@media (max-width: 960px) {
+  .home {
+    justify-content: flex-start;
+    min-height: 0;
+    padding-top: clamp(116px, 14vh, 140px);
+  }
+
+  .home-grid {
+    grid-template-columns: 1fr;
+    gap: clamp(36px, 6vh, 56px);
+  }
+
+  .home-nav {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-chapter {
+    grid-template-columns: 34px minmax(0, 1fr) 16px;
+    gap: 12px;
+    padding: 16px 0;
+  }
+
+  .home-chapter-index {
+    font-size: 14px;
+  }
+
+  .home-chapter-title {
+    font-size: clamp(28px, 8.4vw, 36px);
+  }
+
+  .home-chapter > svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-chapter,
+  .home-chapter-title,
+  .home-chapter > svg,
+  .home-tool kbd,
+  .home-tool {
+    transition: none;
+  }
+}

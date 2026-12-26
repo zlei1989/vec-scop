@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:web": "pnpm --filter @vec-scope/web dev",
+    "dev:idea": "pnpm --filter @vec-scope/idea dev",
     "dev:ml": "node apps/model/scripts/start.mjs",
     "ml:stop": "node apps/model/scripts/stop.mjs",
     "build": "pnpm --filter @vec-scope/web build",
+    "build:idea": "pnpm --filter @vec-scope/idea build",
+    "preview:idea": "pnpm --filter @vec-scope/idea preview",
     "start": "pnpm --filter @vec-scope/web start",
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "vitest run"

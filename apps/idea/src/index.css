@@ -1,0 +1,12 @@
+@import "@fontsource-variable/noto-sans-sc";
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/jetbrains-mono";
+@import "tailwindcss";
+@import "./styles/base.css";
+@import "./styles/shell.css";
+@import "./styles/scenes.css";
+@import "./styles/visuals.css";
+@import "./styles/library.css";
+@import "./styles/standard.css";
+@import "./styles/compact.css";
+@import "./styles/home.css";

@@ -17,6 +17,7 @@ __pycache__/
 # 前端构建、缓存与测试产物
 .next/
 out/
+dist/
 coverage/
 *.tsbuildinfo
 .turbo/

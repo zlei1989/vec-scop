@@ -1,0 +1,371 @@
+/* -------------------------------------------------------
+   From log to level — design tokens
+   Paper ground, ink type, one signal red.
+------------------------------------------------------- */
+
+:root {
+  --paper: #fbf8f3;
+  --paper-deep: #f3ebe0;
+  --paper-light: #fffdfb;
+  --ink: #171614;
+  --ink-2: #2a2520;
+  --ink-3: #3e352d;
+  --muted: #6e6257;
+  --muted-2: #7b6a5c;
+  --rule: #e6dcd0;
+  --rule-strong: #d3c3b3;
+  --red: #c73525;
+  --red-deep: #a92a1e;
+  --red-soft: #d95b49;
+  --red-on-dark: #e66c5b;
+  --pink: #fbe9e5;
+  --pink-deep: #f5d5cf;
+  --cream: #f1e7da;
+  --cream-2: #f8f2ea;
+  --ochre: #b07a37;
+  --gold: #c79b50;
+  --olive: #6f7a43;
+  --teal: #3f7768;
+  --slate: #5c6f84;
+  --plum: #7b5b79;
+  --ruby: #8d3a2b;
+  --umber: #8a6a4f;
+  --dark: #171614;
+  --dark-2: #211d1a;
+  --dark-3: #2c2520;
+  --dark-4: #3a312a;
+  --cream-on-dark: #f7f1e7;
+  --cream-dim-on-dark: #cdbfaf;
+  --muted-on-dark: #9d8d7d;
+  --rule-on-dark: rgba(247, 241, 231, 0.16);
+  --grid-on-dark: rgba(247, 241, 231, 0.08);
+  --cream-on-dark-soft: #eadfce;
+  --font-sans: "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-latin: "Manrope Variable", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --topbar-h: 64px;
+  --footer-h: 56px;
+  --stage-pad-top: clamp(24px, 4.4vh, 42px);
+  --stage-pad-bottom: clamp(20px, 3.6vh, 34px);
+  --page-max: 1240px;
+  --gutter: clamp(20px, 4.6vw, 58px);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow-plate: 0 26px 50px -34px rgba(23, 22, 20, 0.45), 0 2px 0 rgba(23, 22, 20, 0.04);
+  --focus: 2px solid var(--red);
+  --text-panel-head: 15px;
+  --text-group-head: 13px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  background: var(--paper);
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--red) var(--paper-deep);
+  scrollbar-width: thin;
+}
+
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(1100px 620px at 92% -8%, rgba(199, 53, 37, 0.065), transparent 62%),
+    radial-gradient(900px 600px at -8% 96%, rgba(199, 53, 37, 0.032), transparent 64%);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.68;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  height: 100%;
+}
+
+::selection {
+  background: var(--red);
+  color: var(--paper-light);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+p,
+figure,
+ol,
+ul,
+dl,
+dd,
+table {
+  margin: 0;
+}
+
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+}
+
+svg {
+  display: block;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--rule-strong);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--red-soft);
+}
+
+:focus-visible {
+  outline: var(--focus);
+  outline-offset: 4px;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.page-width {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.accent {
+  color: var(--red);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.latin {
+  font-family: var(--font-latin);
+}
+
+.kbd,
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  background: var(--paper-light);
+  color: var(--ink);
+  font-family: var(--font-latin);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-decoration: none;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.22s ease;
+}
+
+.btn-primary {
+  min-height: 42px;
+  padding: 0 22px;
+  border-color: var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--cream-on-dark);
+}
+
+.btn-primary:hover {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+.btn-primary:active {
+  transform: translateY(1px);
+}
+
+/* Focus rings in the palette. */
+:where(button, a, [role="button"]):focus-visible {
+  outline: var(--focus);
+  outline-offset: 3px;
+}
+
+/* -------------------------------------------------------
+   Boot screens
+------------------------------------------------------- */
+
+.boot-screen {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 22px;
+  min-height: 100dvh;
+  padding: 32px;
+  background: var(--paper);
+  text-align: center;
+}
+
+.boot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.boot-brand .brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  background: var(--red);
+  color: var(--paper-light);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.boot-status {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.boot-meter {
+  width: min(240px, 56vw);
+  height: 2px;
+  overflow: hidden;
+  background: var(--rule);
+}
+
+.boot-meter span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  background: var(--red);
+  animation: boot-sweep 1.15s var(--ease-out) infinite;
+}
+
+@keyframes boot-sweep {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+.boot-error {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 520px;
+}
+
+.boot-error h1 {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.boot-error p {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  flex: 0 0 auto;
+  background: var(--red);
+  color: var(--paper-light);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}

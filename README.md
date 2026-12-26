@@ -8,6 +8,15 @@ VecScope 是一个本地运行、单用户的**向量聚类与分类研究项目
 >
 > 项目原名为「标注台 / jsonl-labeling-workbench」；改名前的验收截图和记录仍保留旧品牌文字。当前项目名与界面显示为 **VecScope**，包名为 `vec-scope`，workspace scope 为 `@vec-scope/*`。
 
+## 仓库里的两个应用
+
+| 应用 | 位置 | 默认地址 | 用途 |
+|---|---|---|---|
+| VecScope 工作台 | `apps/web` | `http://127.0.0.1:3084` | 导入、聚类、复核、发布、测试与导出审计。 |
+| 从日志，到等级 | `apps/idea` | `http://127.0.0.1:5173` | 解释「一条模型调用日志如何走到候选等级」的纸本编辑演示页，也包含标签库构建流程与评估标准。 |
+
+两个应用各自维护自己的设计说明：`apps/idea` 的完整设计系统见 [apps/idea/DESIGN.md](apps/idea/DESIGN.md)。
+
 ## 页面与能力
 
 | 页面 | 路径 | 能做什么 |
@@ -48,6 +57,8 @@ pnpm dev
 
 `pnpm dev` 同时启动 Next 开发服务器 `http://127.0.0.1:3084` 与本机计算服务 `http://127.0.0.1:8765`（都只监听回环）。打开浏览器访问 `http://127.0.0.1:3084/`。
 
+方法演示 app 单独启动：`pnpm dev:idea`（Vite，`http://127.0.0.1:5173`）；生产构建与预览用 `pnpm build:idea`、`pnpm preview:idea`。它不需要 Python 计算服务，页面数据已经预生成在 `apps/idea/public/data/`。详细说明见 [apps/idea/README.md](apps/idea/README.md)。
+
 生产模式（推荐验收/长期运行）：
 
 ```powershell
@@ -58,7 +69,8 @@ pnpm dev:ml
 pnpm start
 ```
 
-- 根脚本：`pnpm dev`（网页 + 计算服务）、`pnpm dev:web`、`pnpm dev:ml`、`pnpm ml:stop`、`pnpm build`、`pnpm start`、`pnpm typecheck`、`pnpm test`。
+- 根脚本：`pnpm dev`（网页 + 计算服务）、`pnpm dev:web`、`pnpm dev:idea`、`pnpm dev:ml`、`pnpm ml:stop`、`pnpm build`、`pnpm build:idea`、`pnpm preview:idea`、`pnpm start`、`pnpm typecheck`、`pnpm test`。
+- 仓库根 `.npmrc` 固定使用 `https://registry.npmjs.org/`；本机全局 npm 镜像缺少部分新版本元数据（如 `apps/idea` 的 Vite/TypeScript 组合），若团队要求走内部镜像，覆盖这一行即可。
 - 停止计算服务：`pnpm ml:stop`（会核对 `data/ml-service.pid` 与 `/health` 的 pid；`LABELING_DATA_DIR` 要与启动时一致）。`pnpm dev` 前台 Ctrl+C 会同时结束两侧。
 - 默认端口 3084 / 8765；如被占用，先停掉占用进程或换端口（见「常见错误」）。
 - 若安装时提示 `ERR_PNPM_IGNORED_BUILDS`，确认 `pnpm-workspace.yaml` 的 `allowBuilds` 已允许 `@tailwindcss/oxide`、`sharp` 等必要的构建脚本（仓库已配置）。
@@ -307,6 +319,8 @@ pnpm exec vitest run apps/web/tests/real-acceptance.smoke.test.ts  # 票 06 验�
 
 ## 文档索引
 
+- [apps/idea/README.md](apps/idea/README.md) — 方法演示 app 的打开方式、页面结构、数据口径与验证记录。
+- [apps/idea/DESIGN.md](apps/idea/DESIGN.md) — 「从日志，到等级」演示页的完整设计系统。
 - [docs/e2e-acceptance.md](docs/e2e-acceptance.md) — 票 06 真实浏览器验收证据（pre-review-fix 历史）、ticket/07 修复后的 API 复验（§12）与 ticket/08 post-review-fix 最终浏览器验收（§13，当前结果）。
 - [apps/model/README.md](apps/model/README.md) — 模型侧归属说明、启动/停止、依赖安装与基准索引。
 - [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md) — 本地 Qwen3-Embedding-0.6B 环境与性能调研（2026-12-25，RTX 2050 4 GiB 实测，保留原文）；基准脚本与结果现位于 `apps/model/benchmark/`。
