@@ -1,18 +1,48 @@
-.venv/
-models/
+# 依赖与包管理器
 node_modules/
 .pnpm-store/
+
+# 本地 Python 虚拟环境与模型权重（会匹配任意层级，含 apps/model 下的运行时）
+.venv/
+models/
+
+# Python 缓存、测试/类型检查缓存与打包产物
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# 前端构建、缓存与测试产物
 .next/
 out/
 coverage/
-.worktrees/
-.playwright-mcp/
-__pycache__/
-*.pyc
 *.tsbuildinfo
-*.log
-data/
-artifacts/
+.turbo/
+playwright-report/
+test-results/
+blob-report/
+
+# Next dev 自动生成的本地提示文件
+/apps/web/AGENTS.md
+
+# 本地数据、输出、密钥与日志
+/data/
+/artifacts/
 .env
 .env.*
 !.env.example
+*.log
+
+# 本地工作树与浏览器自动化产物
+.worktrees/
+.playwright-mcp/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
