@@ -2,11 +2,11 @@
 /**
  * 启动本地 Python 计算服务（仅 127.0.0.1）。
  *
- * 默认使用仓库根 .venv 与 models/Qwen3-Embedding-0.6B；也支持把它们放在
- * apps/model/.venv 与 apps/model/models/Qwen3-Embedding-0.6B。
+ * 默认使用 apps/model/.venv 与 apps/model/models/Qwen3-Embedding-0.6B；
+ * 也兼容仍放在仓库根的 .venv 与 models/Qwen3-Embedding-0.6B。
  * 在 worktree 里跑真实模型时用：
- *   $env:LABELING_PYTHON = 'D:\path\to\.venv\Scripts\python.exe'
- *   $env:LABELING_MODEL_PATH = 'D:\path\to\models\Qwen3-Embedding-0.6B'
+ *   $env:LABELING_PYTHON = 'D:\path\to\repo\apps\model\.venv\Scripts\python.exe'
+ *   $env:LABELING_MODEL_PATH = 'D:\path\to\repo\apps\model\models\Qwen3-Embedding-0.6B'
  * 环境变量 LABELING_ML_PORT 可覆盖端口（默认 8765）。
  */
 import { spawn } from 'node:child_process';
@@ -22,8 +22,8 @@ function resolvePython() {
   if (explicit) return explicit;
   const execPath = process.platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python'];
   const candidates = [
-    join(repoRoot, '.venv', ...execPath),
     join(modelRoot, '.venv', ...execPath),
+    join(repoRoot, '.venv', ...execPath),
   ];
   return candidates.find((candidate) => existsSync(candidate)) ?? null;
 }
@@ -32,15 +32,15 @@ const python = resolvePython();
 if (!python) {
   const defaultVenv =
     process.platform === 'win32'
-      ? join(repoRoot, '.venv', 'Scripts', 'python.exe')
-      : join(repoRoot, '.venv', 'bin', 'python');
+      ? join(modelRoot, '.venv', 'Scripts', 'python.exe')
+      : join(modelRoot, '.venv', 'bin', 'python');
   console.error(
     [
       '[ml] 找不到默认虚拟环境 Python：' + defaultVenv,
-      '请按 docs/qwen-local-runtime.md 准备 .venv，或设置 LABELING_PYTHON 指向已有解释器（也支持 apps/model/.venv）。',
+      '请按 docs/qwen-local-runtime.md 准备 apps/model/.venv，或设置 LABELING_PYTHON 指向已有解释器（也兼容仓库根 .venv）。',
       '工作树中可复用主仓库环境：',
-      "  $env:LABELING_PYTHON = 'D:\\Github\\数据打标\\.venv\\Scripts\\python.exe'",
-      "  $env:LABELING_MODEL_PATH = 'D:\\Github\\数据打标\\models\\Qwen3-Embedding-0.6B'",
+      "  $env:LABELING_PYTHON = 'D:\\Github\\数据打标\\apps\\model\\.venv\\Scripts\\python.exe'",
+      "  $env:LABELING_MODEL_PATH = 'D:\\Github\\数据打标\\apps\\model\\models\\Qwen3-Embedding-0.6B'",
     ].join('\n'),
   );
   process.exit(1);

@@ -14,9 +14,9 @@ import { importSampleSnapshot } from './run-fixtures';
 /**
  * 真实本地 Qwen 烟雾测试（可选、较慢）：
  *
- *   # 终端 1：真实本地计算服务（worktree 指向主仓库的 .venv 与模型即可）
- *   $env:LABELING_PYTHON = 'D:\Github\数据打标\.venv\Scripts\python.exe'
- *   $env:LABELING_MODEL_PATH = 'D:\Github\数据打标\models\Qwen3-Embedding-0.6B'
+ *   # 终端 1：真实本地计算服务（worktree 指向主仓库的 apps/model 运行时与模型即可）
+ *   $env:LABELING_PYTHON = 'D:\Github\数据打标\apps\model\.venv\Scripts\python.exe'
+ *   $env:LABELING_MODEL_PATH = 'D:\Github\数据打标\apps\model\models\Qwen3-Embedding-0.6B'
  *   pnpm dev:ml
  *
  *   # 终端 2：运行本测试（默认 pnpm test 会跳过）

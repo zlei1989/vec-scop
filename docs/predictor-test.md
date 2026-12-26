@@ -275,8 +275,8 @@ API Key 仍只在服务端 LLM 连接中使用；新 API 全部不接受/不返�
 ```powershell
 $env:LABELING_ML_PORT = '18766'
 $env:LABELING_ML_URL  = 'http://127.0.0.1:18766'
-$env:LABELING_PYTHON = 'D:\Github\数据打标\.venv\Scripts\python.exe'
-$env:LABELING_MODEL_PATH = 'D:\Github\数据打标\models\Qwen3-Embedding-0.6B'
+$env:LABELING_PYTHON = 'D:\Github\数据打标\apps\model\.venv\Scripts\python.exe'
+$env:LABELING_MODEL_PATH = 'D:\Github\数据打标\apps\model\models\Qwen3-Embedding-0.6B'
 pnpm dev:ml    # 另一个终端
 
 $env:LABELING_REAL_ML_SMOKE = '1'

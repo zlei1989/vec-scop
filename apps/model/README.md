@@ -20,14 +20,14 @@ pnpm ml:stop         # 停止计算服务
 pnpm dev             # 同时启动 Next.js 与计算服务
 ```
 
-Python 环境与模型权重是较大的共享运行时资产，仍保留在仓库根的 `.venv` 与 `models/Qwen3-Embedding-0.6B`（默认读取；也可设置 `LABELING_PYTHON` / `LABELING_MODEL_PATH`，或把它们放到 `apps/model/.venv`、`apps/model/models/Qwen3-Embedding-0.6B`）。详见根 README 的“前置要求”和 `docs/qwen-local-runtime.md`。
+Python 虚拟环境与 Qwen 权重也在这个应用内：`apps/model/.venv` 与 `apps/model/models/Qwen3-Embedding-0.6B`（默认读取；也可设置 `LABELING_PYTHON` / `LABELING_MODEL_PATH` 指向其他本地位置）。启动脚本仍兼容旧的仓库根 `.venv` / `models` 布局。详见根 README 的“前置要求”和 `docs/qwen-local-runtime.md`。
 
 ## 依赖与基准
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r apps\model\requirements.txt
-.\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py
-.\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py --device cpu --suite short --out benchmark_cpu_short.json
+apps\model\.venv\Scripts\python.exe -m pip install -r apps\model\requirements.txt
+apps\model\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py
+apps\model\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py --device cpu --suite short --out benchmark_cpu_short.json
 ```
 
 完整的 HTTP 接口、数据制品、缓存与重试语义见 `docs/ml-service.md`；环境与性能实测见 `docs/qwen-local-runtime.md`。

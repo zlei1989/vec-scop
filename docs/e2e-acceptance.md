@@ -25,8 +25,8 @@
 启动命令（worktree `D:\Github\数据打标\.worktrees\t06`）：
 
 ```powershell
-$env:LABELING_PYTHON = 'D:\Github\数据打标\.venv\Scripts\python.exe'
-$env:LABELING_MODEL_PATH = 'D:\Github\数据打标\models\Qwen3-Embedding-0.6B'
+$env:LABELING_PYTHON = 'D:\Github\数据打标\apps\model\.venv\Scripts\python.exe'
+$env:LABELING_MODEL_PATH = 'D:\Github\数据打标\apps\model\models\Qwen3-Embedding-0.6B'
 $env:LABELING_ML_PORT = '8765'
 $env:LABELING_DATA_DIR = 'D:\Github\数据打标\.worktrees\t06\data\acceptance-20261226'
 pnpm dev:ml                                              # 终端 1：真实本地 Qwen 计算服务

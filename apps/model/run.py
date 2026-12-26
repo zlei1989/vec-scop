@@ -1,6 +1,6 @@
 """Start the local ML compute service on 127.0.0.1 only.
 
-Usage (the pnpm wrapper resolves the repository .venv and forwards env vars):
+Usage (the pnpm wrapper resolves apps/model/.venv and forwards env vars):
   pnpm dev:ml
 
 Environment:

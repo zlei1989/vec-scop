@@ -20,12 +20,12 @@
 
 | 组件 | 版本 / 位置 |
 |---|---|
-| 虚拟环境 | `.venv\`（Python 3.12.10，独立于系统 Python） |
+| 虚拟环境 | `apps\model\.venv\`（Python 3.12.10，独立于系统 Python） |
 | PyTorch | `2.11.0+cu128`（CUDA 12.8 运行时；`torch.cuda.is_available() == True`） |
 | transformers | `5.27.1` |
 | sentence-transformers | `6.3.0` |
 | huggingface_hub | `2.8.0` |
-| 模型 | `models\Qwen3-Embedding-0.6B\`（595,776,512 参数，1024 维向量，支持 query/document 指令） |
+| 模型 | `apps\model\models\Qwen3-Embedding-0.6B\`（595,776,512 参数，1024 维向量，支持 query/document 指令） |
 | 完整锁定依赖 | `apps/model/requirements.lock.txt`（49 个包，`pip check` 通过） |
 
 模型权重来自 `hf-mirror.com`（本次直连 huggingface.co 超时），对应 Qwen 仓库提交
@@ -33,19 +33,19 @@
 SHA-256 `0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd`，已校验。
 模型可完全离线加载（`local_files_only=True`）。
 
-磁盘占用：`.venv` 约 4.63 GB，模型约 1.12 GB；工作目录在 D 盘，测试结束后 D 盘剩余约 4.2 GB。
+磁盘占用：`apps/model/.venv` 约 4.63 GB，模型约 1.12 GB；工作目录在 D 盘，测试结束后 D 盘剩余约 4.2 GB。
 
 ## 快速使用
 
 ```powershell
 # 重跑完整 GPU 基准（结果覆盖写入 benchmark_results.json）
-.\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py
+.\apps\model\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py
 
 # 只跑短文本的 CPU 基准
-.\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py --device cpu --dtype float32 --suite short --out benchmark_cpu_short.json
+.\apps\model\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py --device cpu --dtype float32 --suite short --out benchmark_cpu_short.json
 
 # 查看脚本参数
-.\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py --help
+.\apps\model\.venv\Scripts\python.exe apps\model\benchmark\benchmark_embedding.py --help
 ```
 
 在自己的代码里加载（模型已在工作目录，无需联网）：
@@ -55,7 +55,7 @@ import torch
 from sentence_transformers import SentenceTransformer
 
 model = SentenceTransformer(
-    "models/Qwen3-Embedding-0.6B",
+    "apps/model/models/Qwen3-Embedding-0.6B",
     device="cuda",
     local_files_only=True,
     model_kwargs={"torch_dtype": torch.bfloat16, "attn_implementation": "sdpa"},
@@ -154,10 +154,10 @@ batch 32 已到峰值的 ~95%，batch 64 只再多 ~6%。在线低延迟场景 b
 | `apps/model/benchmark/benchmark_cpu_short.json` | CPU 短文本对比结果 |
 | `apps/model/benchmark/benchmark_run.log` / `apps/model/benchmark/benchmark_cpu_short.log` | 两次运行的控制台输出（含 PowerShell 汇总的 stderr 进度条） |
 | `apps/model/requirements.txt` | 直接依赖版本 |
-| `apps/model/requirements.lock.txt` | 当前 `.venv` 的完整冻结版本 |
-| `models\Qwen3-Embedding-0.6B\` | 模型文件（离线可用） |
+| `apps/model/requirements.lock.txt` | 当前 `apps/model/.venv` 的完整冻结版本 |
+| `apps/model/models\Qwen3-Embedding-0.6B\` | 模型文件（离线可用） |
 
-重建环境的顺序（仅供参考，当前环境已经装好）：先建 `.venv`，再从 PyTorch cu128 索引安装对应 torch 轮子，
+重建环境的顺序（仅供参考，当前环境已经装好）：先建 `apps/model/.venv`，再从 PyTorch cu128 索引安装对应 torch 轮子，
 最后安装 `sentence-transformers==6.3.0` 等依赖。PyTorch 轮子来自
 `https://download.pytorch.org/whl/cu128`（本次使用的 wheel SHA-256 为
 `7c78215c3af4f62e63f2b2e360f1722fc719b0853c7ac22666483d9810613a4c`）；其余包在这次安装时从清华 PyPI 镜像获取。

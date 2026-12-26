@@ -21,11 +21,10 @@
 ## 前置要求
 
 - **Node.js ≥ 22.19**（实测 v26.7）与 **pnpm 12.4.2**。
-- **本地 Python 环境与 Qwen 模型**：真实聚类和在线预测需要本机 `.venv` 与 `Qwen/Qwen3-Embedding-0.6B`。环境搭建、硬件下限、实测性能与已知 OOM 边界见 [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md)（原调研保留，未改写）。
+- **本地 Python 环境与 Qwen 模型**：真实聚类和在线预测需要本机 `apps/model/.venv` 与 `Qwen/Qwen3-Embedding-0.6B`。环境搭建、硬件下限、实测性能与已知 OOM 边界见 [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md)（原调研保留，未改写）。
   - 模型侧代码、启动/停止脚本、依赖与基准统一在 [apps/model/README.md](apps/model/README.md)。`apps/web` 只通过回环 HTTP 调用它。
-  - 默认读本仓库根的 `.venv/Scripts/python.exe`（Linux/macOS 为 `.venv/bin/python`）与 `models/Qwen3-Embedding-0.6B/`。
-  - 也可以把运行时放进 `apps/model/.venv` 与 `apps/model/models/Qwen3-Embedding-0.6B`，启动脚本会自动识别。
-  - **worktree** 中可复用主仓库的环境与模型（不要复制或重下模型）：设置 `LABELING_PYTHON` 与 `LABELING_MODEL_PATH` 指向主仓库的 `.venv` 和模型目录即可。
+  - 默认读 `apps/model/.venv/Scripts/python.exe`（Linux/macOS 为 `apps/model/.venv/bin/python`）与 `apps/model/models/Qwen3-Embedding-0.6B/`。启动脚本也兼容仍放在仓库根 `.venv` / `models` 的旧布局。
+  - **worktree** 中可复用主仓库的环境与模型（不要复制或重下模型）：设置 `LABELING_PYTHON` 与 `LABELING_MODEL_PATH` 指向主仓库的 `apps/model/.venv` 和 `apps/model/models/Qwen3-Embedding-0.6B` 即可。
   - 本机实测：Qwen3-Embedding-0.6B，1024 维，权重 SHA-256 `0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd`；CUDA BF16（RTX 2050 4 GiB）或明确选择 CPU float32（同一模型，较慢，绝不静默切换）。
 - **一个 OpenAI 兼容的聊天补全端点**（可选）：用于 LLM 命名建议。不配置时全部复核/命名流程仍可人工完成。验收用确定性本地端点的启动方式见下文。
 - 现代浏览器（Chrome/Edge）。
@@ -37,8 +36,8 @@ cd <仓库或 worktree 根>
 pnpm install --frozen-lockfile
 
 # worktree 复用主仓库环境时（路径按本机实际情况）：
-$env:LABELING_PYTHON = 'D:\Github\数据打标\.venv\Scripts\python.exe'
-$env:LABELING_MODEL_PATH = 'D:\Github\数据打标\models\Qwen3-Embedding-0.6B'
+$env:LABELING_PYTHON = 'D:\Github\数据打标\apps\model\.venv\Scripts\python.exe'
+$env:LABELING_MODEL_PATH = 'D:\Github\数据打标\apps\model\models\Qwen3-Embedding-0.6B'
 # 建议用独立数据目录隔离验收/试用数据（该目录默认被 .gitignore 忽略）：
 $env:LABELING_DATA_DIR = 'D:\Github\数据打标\.worktrees\t06\data\acceptance-20261226'
 
@@ -67,7 +66,7 @@ pnpm start
 | 变量 | 谁读 | 说明 |
 |---|---|---|
 | `LABELING_DATA_DIR` | Next 服务端、Python 计算服务（pid 文件）、`pnpm ml:stop` | 覆盖数据目录（默认仓库根 `data/`，已被 `.gitignore` 忽略）。建议验收用独立目录。 |
-| `LABELING_PYTHON` | `apps/model/scripts/start.mjs` | 本地 Python 解释器路径（默认依次查找仓库根 `.venv` 与 `apps/model/.venv`）。 |
+| `LABELING_PYTHON` | `apps/model/scripts/start.mjs` | 本地 Python 解释器路径（默认依次查找 `apps/model/.venv` 与仓库根 `.venv`）。 |
 | `LABELING_MODEL_PATH` | Python 计算服务 | 本地 `Qwen3-Embedding-0.6B` 模型目录（默认依次查找 `apps/model/models` 与仓库根 `models`）。 |
 | `LABELING_ML_PORT` | Python 计算服务（默认 8765）、`apps/model/scripts/stop.mjs` | 计算服务端口。 |
 | `LABELING_ML_URL` | Next 服务端、真实 Qwen 烟雾测试 | Next 访问计算服务的 URL；默认按 `LABELING_ML_PORT` 拼 `http://127.0.0.1:<port>`。 |
@@ -274,7 +273,7 @@ pnpm exec vitest run apps/web/tests/real-acceptance.smoke.test.ts  # 票 06 验�
 | 现象 | 原因与处理 |
 |---|---|
 | `/runs` 显示「本地计算服务不可用」或错误 503 | 计算服务没起或没起对。另开终端 `pnpm dev:ml`；`GET http://127.0.0.1:8765/health` 看 `ok`、`model.exists`、`cuda.available`、`problems`。确认 Next 的 `LABELING_ML_URL` 与计算服务端口一致。 |
-| `pnpm dev:ml` 报找不到 Python/模型 | 设置 `LABELING_PYTHON` 与 `LABELING_MODEL_PATH`（见上文 worktree 示例）；或按 [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md) 建 `.venv` 并放好模型。模型只从本地加载，不自动下载。 |
+| `pnpm dev:ml` 报找不到 Python/模型 | 设置 `LABELING_PYTHON` 与 `LABELING_MODEL_PATH`（见上文 worktree 示例）；或按 [docs/qwen-local-runtime.md](docs/qwen-local-runtime.md) 建 `apps/model/.venv` 并放好模型。模型只从本地加载，不自动下载。 |
 | CUDA OOM / 显存不足 | 减小批量或每视角字符数后新建/重试；或明确选 CPU（同一模型 float32，慢但可跑）；应用不会静默切换设备或模型。4 GiB 卡不要同时跑多个模型进程。 |
 | 视角创建被拒：没有可用文本/文档形态信号 | 所选字段在该快照里全缺失。换字段（如 `docType`、`title`）或把该视角权重设 0；没有可靠文档形态线索时不能保证分离。 |
 | 端口 3084/8765 被占用 | 先停旧的 `pnpm dev`/`next start`/计算服务。`pnpm ml:stop`（同一 `LABELING_DATA_DIR`/端口）会校验 pid 后停止；查询 `Get-NetTCPConnection -LocalPort 3084,8765`。 |

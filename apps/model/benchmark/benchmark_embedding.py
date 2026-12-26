@@ -6,8 +6,8 @@ All timings include tokenization, the GPU forward pass, last-token pooling,
 L2 normalization, and copying the result to a NumPy array.
 
 Run (from the repository root):
-    .\\.venv\\Scripts\\python.exe apps\\model\\benchmark\\benchmark_embedding.py
-    .\\.venv\\Scripts\\python.exe apps\\model\\benchmark\\benchmark_embedding.py --device cpu --suite short
+    .\\apps\\model\\.venv\\Scripts\\python.exe apps\\model\\benchmark\\benchmark_embedding.py
+    .\\apps\\model\\.venv\\Scripts\\python.exe apps\\model\\benchmark\\benchmark_embedding.py --device cpu --suite short
 """
 
 from __future__ import annotations
@@ -31,8 +31,7 @@ from sentence_transformers import SentenceTransformer
 
 
 ROOT = Path(__file__).resolve().parent
-REPO_ROOT = ROOT.parents[2]
-DEFAULT_MODEL_DIR = REPO_ROOT / "models" / "Qwen3-Embedding-0.6B"
+DEFAULT_MODEL_DIR = ROOT.parent / "models" / "Qwen3-Embedding-0.6B"
 DTYPES = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}
 
 # A small, varied set of short Chinese sentences (roughly 15-30 tokens each).

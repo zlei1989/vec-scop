@@ -16,9 +16,9 @@ import { isolateDataDir } from './helpers';
  * 票 06：用真实本地 Qwen 在 API 层复跑 fixtures/acceptance.jsonl 的验收路径（可选、较慢）。
  * 这只是浏览器验收的补充烟雾；最终验收证据见 docs/e2e-acceptance.md（真实浏览器 + 真实 Qwen）。
  *
- *   # 终端 1：真实本地计算服务（worktree 复用主仓库 .venv 与模型）
- *   $env:LABELING_PYTHON = 'D:\Github\数据打标\.venv\Scripts\python.exe'
- *   $env:LABELING_MODEL_PATH = 'D:\Github\数据打标\models\Qwen3-Embedding-0.6B'
+ *   # 终端 1：真实本地计算服务（worktree 复用主仓库 apps/model 的运行时与模型）
+ *   $env:LABELING_PYTHON = 'D:\Github\数据打标\apps\model\.venv\Scripts\python.exe'
+ *   $env:LABELING_MODEL_PATH = 'D:\Github\数据打标\apps\model\models\Qwen3-Embedding-0.6B'
  *   $env:LABELING_ML_PORT = '8765'
  *   pnpm dev:ml
  *

@@ -19,9 +19,9 @@ import { importSampleSnapshot } from './run-fixtures';
 /**
  * 真实本地 Qwen 的「发布预测版本 → 测试结果 → 人工判定」烟雾（可选、较慢）。
  *
- *   # 终端 1：真实本地计算服务（worktree 指向主仓库 .venv 与模型）
- *   $env:LABELING_PYTHON = 'D:\Github\数据打标\.venv\Scripts\python.exe'
- *   $env:LABELING_MODEL_PATH = 'D:\Github\数据打标\models\Qwen3-Embedding-0.6B'
+ *   # 终端 1：真实本地计算服务（worktree 指向主仓库 apps/model 的运行时与模型）
+ *   $env:LABELING_PYTHON = 'D:\Github\数据打标\apps\model\.venv\Scripts\python.exe'
+ *   $env:LABELING_MODEL_PATH = 'D:\Github\数据打标\apps\model\models\Qwen3-Embedding-0.6B'
  *   $env:LABELING_ML_PORT = '18766'
  *   pnpm dev:ml
  *
