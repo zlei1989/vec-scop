@@ -1,5 +1,5 @@
 {
-  "name": "@vecscope/core",
+  "name": "@vec-scope/core",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@vecscope/contracts": "workspace:*",
+    "@vec-scope/contracts": "workspace:*",
     "zod": "^3.25.76"
   },
   "devDependencies": {

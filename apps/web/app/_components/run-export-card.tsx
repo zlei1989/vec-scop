@@ -1,11 +1,11 @@
 'use client';
 
-import { runExportDownloadUrl, useRunExportSummary } from '@vecscope/base';
+import { runExportDownloadUrl, useRunExportSummary } from '@vec-scope/base';
 import {
   EXPORT_LABEL_STATUSES,
   EXPORT_LABEL_STATUS_LABELS,
   type ExportLabelStatus,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import {
   Alert,
   Badge,
@@ -17,7 +17,7 @@ import {
   CardTitle,
   buttonVariants,
   cn,
-} from '@vecscope/ui';
+} from '@vec-scope/ui';
 import { Download, FileJson, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { formatFileSize, formatNumber } from '../_lib/format';

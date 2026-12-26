@@ -6,7 +6,7 @@ import {
   useCorrections,
   useRunExportSummary,
   useRuns,
-} from '@vecscope/base';
+} from '@vec-scope/base';
 import {
   EXPORT_LABEL_SOURCES,
   EXPORT_LABEL_STATUSES,
@@ -16,7 +16,7 @@ import {
   type CorrectionEntry,
   type ExportLabelStatus,
   type ExportSummary,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import {
   Alert,
   Badge,
@@ -28,7 +28,7 @@ import {
   CardTitle,
   buttonVariants,
   cn,
-} from '@vecscope/ui';
+} from '@vec-scope/ui';
 import {
   Download,
   FileJson,

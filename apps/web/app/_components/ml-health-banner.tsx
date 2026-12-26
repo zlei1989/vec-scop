@@ -1,7 +1,7 @@
 'use client';
 
-import { useMlHealth } from '@vecscope/base';
-import { Alert, Button, cn } from '@vecscope/ui';
+import { useMlHealth } from '@vec-scope/base';
+import { Alert, Button, cn } from '@vec-scope/ui';
 import { Loader2, RefreshCw } from 'lucide-react';
 
 /**

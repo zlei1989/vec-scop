@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { SnapshotSchema, type Snapshot, type SnapshotSummary } from '@vecscope/contracts';
+import { SnapshotSchema, type Snapshot, type SnapshotSummary } from '@vec-scope/contracts';
 import { atomicWrite } from './fs-safe';
 import { getDataDir, getSnapshotFile, getSnapshotsDir } from './paths';
 

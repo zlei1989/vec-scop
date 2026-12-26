@@ -1,5 +1,5 @@
-import type { SnapshotResponse } from '@vecscope/contracts';
-import { formatFieldValue, getFieldText, readFieldPath } from '@vecscope/api';
+import type { SnapshotResponse } from '@vec-scope/contracts';
+import { formatFieldValue, getFieldText, readFieldPath } from '@vec-scope/api';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { POST as postSnapshot } from '../app/api/snapshots/route';
 import { isolateDataDir, jsonRequest, readJson } from './helpers';

@@ -2,8 +2,8 @@ import {
   PublishPredictorRequestSchema,
   type PredictorListResponse,
   type PredictorResponse,
-} from '@vecscope/contracts';
-import { listPredictors, publishPredictor } from '@vecscope/api';
+} from '@vec-scope/contracts';
+import { listPredictors, publishPredictor } from '@vec-scope/api';
 import { json, readSchema, route } from '../_lib/http';
 
 export const dynamic = 'force-dynamic';

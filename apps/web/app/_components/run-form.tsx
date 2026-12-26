@@ -5,7 +5,7 @@ import {
   apiPreflightRun,
   apiPreviewRunViews,
   useMlHealth,
-} from '@vecscope/base';
+} from '@vec-scope/base';
 import type {
   CreateRunRequest,
   RunDetail,
@@ -15,7 +15,7 @@ import type {
   Snapshot,
   SnapshotSummary,
   ViewPreviewResponse,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import {
   Alert,
   Badge,
@@ -27,7 +27,7 @@ import {
   CardTitle,
   Input,
   cn,
-} from '@vecscope/ui';
+} from '@vec-scope/ui';
 import {
   ChevronDown,
   ChevronUp,

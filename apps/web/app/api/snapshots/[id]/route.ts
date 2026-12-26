@@ -1,5 +1,5 @@
-import type { SnapshotResponse } from '@vecscope/contracts';
-import { getSnapshot } from '@vecscope/api';
+import type { SnapshotResponse } from '@vec-scope/contracts';
+import { getSnapshot } from '@vec-scope/api';
 import { json, route, type RouteContext } from '../../_lib/http';
 
 export const dynamic = 'force-dynamic';

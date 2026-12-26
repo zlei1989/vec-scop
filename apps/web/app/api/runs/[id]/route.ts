@@ -1,5 +1,5 @@
-import type { RunResponse } from '@vecscope/contracts';
-import { getRunDetail } from '@vecscope/api';
+import type { RunResponse } from '@vec-scope/contracts';
+import { getRunDetail } from '@vec-scope/api';
 import { json, route, type RouteContext } from '../../_lib/http';
 
 export const dynamic = 'force-dynamic';

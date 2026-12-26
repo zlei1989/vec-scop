@@ -1,5 +1,5 @@
-import { importSnapshot } from '@vecscope/api';
-import type { CreateRunRequest, Snapshot } from '@vecscope/contracts';
+import { importSnapshot } from '@vec-scope/api';
+import type { CreateRunRequest, Snapshot } from '@vec-scope/contracts';
 
 /** 聚类测试用的小型合成 JSONL：每条都有内容与文档形态（title）字段。 */
 export function sampleJsonl(count = 24): string {

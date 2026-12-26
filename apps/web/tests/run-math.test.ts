@@ -7,7 +7,7 @@ import {
   snapshotContentDigest,
   vectorMean,
   viewEmbeddingCacheKey,
-} from '@vecscope/api';
+} from '@vec-scope/api';
 import { describe, expect, it } from 'vitest';
 
 describe('文本视角构造', () => {

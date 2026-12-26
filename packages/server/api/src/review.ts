@@ -46,7 +46,7 @@ import {
   type SplitPreviewRequest,
   type SuggestionAttempt,
   type SuggestionSample,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import {
   buildViewText,
   cosineSimilarity,
@@ -60,14 +60,14 @@ import {
   createEmptyReviewState,
   vectorMean,
   type BuiltViewText,
-} from '@vecscope/core';
+} from '@vec-scope/core';
 import type {
   ClusterCoordinatesArtifact,
   HdbscanAssignmentsArtifact,
   RunRecord,
   Snapshot,
   SnapshotRecord,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import { ServiceError } from './errors';
 import { getLlmConnection, getLlmSettings } from './settings';
 

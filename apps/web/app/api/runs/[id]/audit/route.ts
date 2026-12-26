@@ -1,5 +1,5 @@
-import type { AuditEventsResponse } from '@vecscope/contracts';
-import { getRunAudit } from '@vecscope/api';
+import type { AuditEventsResponse } from '@vec-scope/contracts';
+import { getRunAudit } from '@vec-scope/api';
 import { json, route, type RouteContext } from '../../../_lib/http';
 
 export const dynamic = 'force-dynamic';

@@ -1,4 +1,4 @@
-import type { InvalidLine, JsonObject } from '@vecscope/contracts';
+import type { InvalidLine, JsonObject } from '@vec-scope/contracts';
 
 export interface ParsedJsonlRecord {
   lineNumber: number;

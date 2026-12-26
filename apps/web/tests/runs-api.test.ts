@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { waitForRunToFinish } from '@vecscope/api';
+import { waitForRunToFinish } from '@vec-scope/api';
 import {
   RUN_STAGE_ORDER,
   type ClusterCoordinatesArtifact,
@@ -11,7 +11,7 @@ import {
   type RunResponse,
   type VisualizationCoordinatesArtifact,
   type ViewEmbeddingsArtifact,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GET as listRunsRoute, POST as createRunRoute } from '../app/api/runs/route';
 import { GET as getRunRoute } from '../app/api/runs/[id]/route';

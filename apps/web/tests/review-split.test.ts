@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { previewRunSplit } from '@vecscope/api';
+import { previewRunSplit } from '@vec-scope/api';
 import { startFakeMlServer, type FakeMlServer } from './fake-ml-server';
 import { isolateDataDir, jsonRequest } from './helpers';
 import {

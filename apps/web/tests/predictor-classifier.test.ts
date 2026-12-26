@@ -5,8 +5,8 @@ import {
   classifyVector,
   type ClassifierLabel,
   type ClassifierSample,
-} from '@vecscope/api';
-import type { PredictorProtectedPair } from '@vecscope/contracts';
+} from '@vec-scope/api';
+import type { PredictorProtectedPair } from '@vec-scope/contracts';
 
 /** 受控向量：四个近似正交的类别，可计算训练内留一诊断；不依赖真实嵌入模型。 */
 const LABELS: ClassifierLabel[] = [

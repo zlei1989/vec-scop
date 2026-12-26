@@ -1,5 +1,5 @@
-import { createRun, waitForRunToFinish } from '@vecscope/api';
-import type { CreateRunRequest, LabelDefinition, RunDetail } from '@vecscope/contracts';
+import { createRun, waitForRunToFinish } from '@vec-scope/api';
+import type { CreateRunRequest, LabelDefinition, RunDetail } from '@vec-scope/contracts';
 import { expect } from 'vitest';
 import { actOnReview, getReview } from './review-test-helpers';
 import { importSampleSnapshot } from './run-fixtures';

@@ -8,7 +8,7 @@ import {
   usePredictor,
   usePredictors,
   useTestRecords,
-} from '@vecscope/base';
+} from '@vec-scope/base';
 import {
   PREDICTION_STATUS_LABELS,
   TEST_HISTORY_FILTERS,
@@ -20,7 +20,7 @@ import {
   type TestHistoryFilter,
   type TestRecordView,
   type TestVerdict,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import {
   Alert,
   Badge,
@@ -36,7 +36,7 @@ import {
   Textarea,
   buttonVariants,
   cn,
-} from '@vecscope/ui';
+} from '@vec-scope/ui';
 import {
   ArrowRight,
   Check,

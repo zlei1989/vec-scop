@@ -1,5 +1,5 @@
-import { RUN_STAGE_ORDER, type RunRecord, type RunStageName } from '@vecscope/contracts';
-import { readRun } from '@vecscope/core';
+import { RUN_STAGE_ORDER, type RunRecord, type RunStageName } from '@vec-scope/contracts';
+import { readRun } from '@vec-scope/core';
 import { describeError, nowIso, persistRun, runStage, stageOf } from './run-stages';
 
 /** 单进程串行 runner：任务去重、阶段边界、协作式取消与重启/中断对账。 */

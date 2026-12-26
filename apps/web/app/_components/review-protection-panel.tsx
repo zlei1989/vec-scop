@@ -5,7 +5,7 @@ import {
   apiPreviewRunSplit,
   revalidateExportSummary,
   useRunReview,
-} from '@vecscope/base';
+} from '@vec-scope/base';
 import type {
   AuditAction,
   AuditEvent,
@@ -24,8 +24,8 @@ import type {
   SplitPreview,
   SplitSideInput,
   SuggestionAttempt,
-} from '@vecscope/contracts';
-import { auditActionLabel } from '@vecscope/contracts';
+} from '@vec-scope/contracts';
+import { auditActionLabel } from '@vec-scope/contracts';
 import {
   Alert,
   Badge,
@@ -39,7 +39,7 @@ import {
   Label,
   Textarea,
   cn,
-} from '@vecscope/ui';
+} from '@vec-scope/ui';
 import {
   ArrowRight,
   Check,

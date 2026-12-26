@@ -1,8 +1,8 @@
 import {
   ReviewActionSchema,
   type RunReviewResponse,
-} from '@vecscope/contracts';
-import { applyReviewAction, getRunReview } from '@vecscope/api';
+} from '@vec-scope/contracts';
+import { applyReviewAction, getRunReview } from '@vec-scope/api';
 import { json, readSchema, route, type RouteContext } from '../../../_lib/http';
 
 export const dynamic = 'force-dynamic';

@@ -1,4 +1,4 @@
-# Code Review — integration/vecscope
+# Code Review — integration/vec-scope
 
 Fixed point: `main` (5140594). Reviewed HEAD: `097ef87` (all six tickets merged). Untracked changes: none.
 
@@ -31,7 +31,7 @@ Fixed point: `main` (5140594). Reviewed HEAD: `097ef87` (all six tickets merged)
 
 ## Resolution
 
-Resolved on `integration/vecscope` by merging `ticket/07-review-fixes` (`0cae3c4a13dfd55c75b1febf811d64331a628e0a`) with `--no-ff`; merge commit `7767368e48109ecffa2542cdcb82845b7a21cba9` (`merge: resolve code review findings`). Merged cleanly with no conflicts. The original findings above are kept as written; their line references describe pre-fix code.
+Resolved on `integration/vec-scope` by merging `ticket/07-review-fixes` (`0cae3c4a13dfd55c75b1febf811d64331a628e0a`) with `--no-ff`; merge commit `7767368e48109ecffa2542cdcb82845b7a21cba9` (`merge: resolve code review findings`). Merged cleanly with no conflicts. The original findings above are kept as written; their line references describe pre-fix code.
 
 ### Findings addressed
 

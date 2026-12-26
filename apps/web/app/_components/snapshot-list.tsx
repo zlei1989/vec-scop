@@ -1,6 +1,6 @@
 'use client';
 
-import type { SnapshotSummary } from '@vecscope/contracts';
+import type { SnapshotSummary } from '@vec-scope/contracts';
 import {
   Alert,
   Badge,
@@ -12,7 +12,7 @@ import {
   CardTitle,
   EmptyState,
   cn,
-} from '@vecscope/ui';
+} from '@vec-scope/ui';
 import { Check, FileText, History, RotateCcw } from 'lucide-react';
 import { formatDateTime } from '../_lib/format';
 

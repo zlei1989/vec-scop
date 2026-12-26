@@ -10,7 +10,7 @@ Status: completed
 
 ## Context
 
-- 规格 `.scratch/vecscope/spec.md`：Problem、Solution、Story 1–17、Implementation Decisions 中两条路径/本地计算服务/文本视角与权重/嵌入模型/降维与聚类/失败与缓存/应用契约，Testing Decisions。
+- 规格 `.scratch/vec-scope/spec.md`：Problem、Solution、Story 1–17、Implementation Decisions 中两条路径/本地计算服务/文本视角与权重/嵌入模型/降维与聚类/失败与缓存/应用契约，Testing Decisions。
 - 01 票提供了工作区、共享契约、存储、设置和壳。读取其公共接口与数据模型；扩展时保持既有测试通过。
 - 本地环境已调研完成：`.venv` 已装 Python 3.12、torch 2.11+cu128、sentence-transformers 6.3、scipy/scikit-learn 等；模型在 `models/Qwen3-Embedding-0.6B`，必须 `local_files_only=True` 加载；RTX 2050 4GB，建议 BF16、SDPA，长文本限制到 1–2K token。参考 `docs/qwen-local-runtime.md`。**你可以安装 UMAP 所需 Python 包（如 `umap-learn`）；HDBSCAN 可用 scikit-learn 自带实现，不强制另装外部包。** 不得破坏已安装的嵌入运行环境；新增直接依赖与锁定版本记录进 requirements 类文件。
 - 规则：不得远程嵌入；GPU 默认、明确资源失败可读，CPU 降级必须明确选择且同模型，不允许假向量。测试里可用确定性假模型服务/适配器，但最终实现要真实可跑。
@@ -31,5 +31,5 @@ Status: completed
 
 ## Resolution
 
-- Merged `ticket/02-local-clustering` (e4f9c132089b9477cbcdb8f22a590e9a6954ce24) into `integration/vecscope` with merge commit `7e161036b5d779bc5b1652c509ef338fc9998933`. No conflicts.
+- Merged `ticket/02-local-clustering` (e4f9c132089b9477cbcdb8f22a590e9a6954ce24) into `integration/vec-scope` with merge commit `7e161036b5d779bc5b1652c509ef338fc9998933`. No conflicts.
 - Verified on integration with pnpm 12.4.2: `pnpm install --frozen-lockfile` (already up to date), `pnpm test` (8 files passed, 1 skipped; 26 tests passed, 1 skipped — the real-Qwen smoke test is opt-in and was not run), `pnpm typecheck` (all packages), `pnpm build` (Next.js 16.5.3 production build succeeded).

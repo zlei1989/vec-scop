@@ -3,7 +3,7 @@ import {
   REVIEW_SCHEMA_VERSION,
   ReviewStateSchema,
   type ReviewState,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import { atomicWrite } from './fs-safe';
 import { getDataDir, getReviewFile, getReviewsDir } from './paths';
 import { isSnapshotId } from './snapshots';

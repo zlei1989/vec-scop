@@ -6,8 +6,8 @@ import {
   importSnapshot,
   preflightRun,
   waitForRunToFinish,
-} from '@vecscope/api';
-import type { RunDetail, RunPreflightReport, RunResponse } from '@vecscope/contracts';
+} from '@vec-scope/api';
+import type { RunDetail, RunPreflightReport, RunResponse } from '@vec-scope/contracts';
 import { POST as preflightRoute } from '../app/api/runs/preflight/route';
 import { startFakeMlServer, type FakeMlServer } from './fake-ml-server';
 import { isolateDataDir, jsonRequest, readJson } from './helpers';

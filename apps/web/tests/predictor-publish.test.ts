@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { getEffectiveLabels, getPublishGate } from '@vecscope/api';
-import type { RunDetail } from '@vecscope/contracts';
+import { getEffectiveLabels, getPublishGate } from '@vec-scope/api';
+import type { RunDetail } from '@vec-scope/contracts';
 import { startFakeMlServer, type FakeMlServer } from './fake-ml-server';
 import { isolateDataDir } from './helpers';
 import { actOnReview, getReview } from './review-test-helpers';

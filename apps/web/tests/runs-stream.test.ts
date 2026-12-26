@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { waitForRunToFinish } from '@vecscope/api';
-import type { RunDetail, RunResponse } from '@vecscope/contracts';
+import { waitForRunToFinish } from '@vec-scope/api';
+import type { RunDetail, RunResponse } from '@vec-scope/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GET as getRunRoute } from '../app/api/runs/[id]/route';
 import { POST as retryRunRoute } from '../app/api/runs/[id]/retry/route';

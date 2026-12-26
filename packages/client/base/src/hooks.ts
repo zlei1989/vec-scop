@@ -17,7 +17,7 @@ import type {
   RunStreamPayload,
   TestHistoryFilter,
   TestRecordView,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import useSWR, { mutate as swrMutate } from 'swr';
 import {
   apiGetAuditLog,

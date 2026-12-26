@@ -10,7 +10,7 @@ Status: completed
 
 ## Context
 
-- 规格 `.scratch/vecscope/spec.md`：User Stories 26–31、Implementation Decisions「混簇拆分与不可合并约束」「重跑时的保留规则」以及 Testing Decisions「受保护标签对的硬约束」。
+- 规格 `.scratch/vec-scope/spec.md`：User Stories 26–31、Implementation Decisions「混簇拆分与不可合并约束」「重跑时的保留规则」以及 Testing Decisions「受保护标签对的硬约束」。
 - 03 票提供了标签体系、簇标签接受/拒绝、行级覆写、样本与最终标签解析。基于这些扩展，不要重新实现标签模型。
 
 ## Scope
@@ -31,5 +31,5 @@ Status: completed
 
 ## Resolution
 
-- Merged `ticket/04-protected-split` (a9e85016068259aaac4204c2c6c44f99ba0eb483) into `integration/vecscope` with merge commit `961023e45a67094a534bc8e76a7e4899cf6cd9af`. No conflicts.
+- Merged `ticket/04-protected-split` (a9e85016068259aaac4204c2c6c44f99ba0eb483) into `integration/vec-scope` with merge commit `961023e45a67094a534bc8e76a7e4899cf6cd9af`. No conflicts.
 - Verified on integration with pnpm 12.4.2: `pnpm install --frozen-lockfile` (lockfile up to date), `pnpm test` (13 files passed, 1 skipped; 46 tests passed, 1 skipped — the real-Qwen smoke test is opt-in and was not run), `pnpm typecheck` (all packages), `pnpm build` (Next.js 16.5.3 production build succeeded). No listeners on 13084/18765 or standard ports.

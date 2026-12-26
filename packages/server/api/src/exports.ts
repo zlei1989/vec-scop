@@ -22,8 +22,8 @@ import {
   type RunRecord,
   type Snapshot,
   type SnapshotRecord,
-} from '@vecscope/contracts';
-import { readCacheArtifact, readReviewState, readRun, readSnapshot } from '@vecscope/core';
+} from '@vec-scope/contracts';
+import { readCacheArtifact, readReviewState, readRun, readSnapshot } from '@vec-scope/core';
 import { ServiceError } from './errors';
 import { getEffectiveLabels } from './review';
 

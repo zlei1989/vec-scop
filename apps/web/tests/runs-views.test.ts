@@ -1,8 +1,8 @@
-import { waitForRunToFinish } from '@vecscope/api';
+import { waitForRunToFinish } from '@vec-scope/api';
 import type {
   RunResponse,
   ViewPreviewResponse,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { POST as previewRoute } from '../app/api/runs/preview/route';
 import { POST as createRunRoute } from '../app/api/runs/route';

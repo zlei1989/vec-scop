@@ -5,7 +5,7 @@ import {
   getProtectionReport,
   getPublishGate,
   waitForRunToFinish,
-} from '@vecscope/api';
+} from '@vec-scope/api';
 import { startFakeMlServer, type FakeMlServer } from './fake-ml-server';
 import { isolateDataDir } from './helpers';
 import { defaultRunRequest } from './run-fixtures';

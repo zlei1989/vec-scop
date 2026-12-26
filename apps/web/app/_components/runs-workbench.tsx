@@ -1,8 +1,8 @@
 'use client';
 
-import { useRun, useRuns, useSnapshot, useSnapshots } from '@vecscope/base';
-import type { RunDetail } from '@vecscope/contracts';
-import { Alert, Button, Card, EmptyState, buttonVariants } from '@vecscope/ui';
+import { useRun, useRuns, useSnapshot, useSnapshots } from '@vec-scope/base';
+import type { RunDetail } from '@vec-scope/contracts';
+import { Alert, Button, Card, EmptyState, buttonVariants } from '@vec-scope/ui';
 import { Database, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';

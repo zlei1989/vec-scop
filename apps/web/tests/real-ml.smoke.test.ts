@@ -1,10 +1,10 @@
-import { waitForRunToFinish } from '@vecscope/api';
+import { waitForRunToFinish } from '@vec-scope/api';
 import {
   RUN_MODEL_ID,
   type HdbscanAssignmentsArtifact,
   type RunDetail,
   type ViewEmbeddingsArtifact,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -37,7 +37,7 @@ describe.skipIf(!enabled)('真实本地 Qwen3-Embedding-0.6B 烟雾测试', () =
       process.env.LABELING_ML_URL = previousMlUrl?.trim() || 'http://127.0.0.1:8765';
       try {
         const snapshot = importSampleSnapshot(24);
-        const { createRun } = await import('@vecscope/api');
+        const { createRun } = await import('@vec-scope/api');
         const created = await createRun({
           snapshotId: snapshot.id,
           views: [

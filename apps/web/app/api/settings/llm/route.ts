@@ -1,5 +1,5 @@
-import { LlmSettingsUpdateSchema, type LlmSettingsResponse } from '@vecscope/contracts';
-import { getLlmSettings, saveLlmSettings } from '@vecscope/api';
+import { LlmSettingsUpdateSchema, type LlmSettingsResponse } from '@vec-scope/contracts';
+import { getLlmSettings, saveLlmSettings } from '@vec-scope/api';
 import { json, readSchema, route } from '../../_lib/http';
 
 export const dynamic = 'force-dynamic';

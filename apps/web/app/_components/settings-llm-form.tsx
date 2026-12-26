@@ -1,7 +1,7 @@
 'use client';
 
-import { apiSaveLlmSettings, useLlmSettings } from '@vecscope/base';
-import type { LlmSettingsUpdate, LlmSettingsView } from '@vecscope/contracts';
+import { apiSaveLlmSettings, useLlmSettings } from '@vec-scope/base';
+import type { LlmSettingsUpdate, LlmSettingsView } from '@vec-scope/contracts';
 import {
   Alert,
   Badge,
@@ -13,7 +13,7 @@ import {
   CardTitle,
   Input,
   Label,
-} from '@vecscope/ui';
+} from '@vec-scope/ui';
 import { KeyRound, Loader2, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { formatDateTime } from '../_lib/format';

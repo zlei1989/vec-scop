@@ -13,8 +13,8 @@ import {
   type SystemAuditAction,
   type SystemAuditCategory,
   type SystemAuditEvent,
-} from '@vecscope/contracts';
-import { listReviewStates, listSystemAuditEvents, writeSystemAuditEvent } from '@vecscope/core';
+} from '@vec-scope/contracts';
+import { listReviewStates, listSystemAuditEvents, writeSystemAuditEvent } from '@vec-scope/core';
 
 /**
  * 票 06：统一审计视图 + 系统审计事件的写入入口。

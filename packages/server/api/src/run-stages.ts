@@ -46,7 +46,7 @@ import {
   type ViewPreviewResponse,
   type ViewPreviewSample,
   type VisualizationCoordinatesArtifact,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import {
   MlClientError,
   buildViewText,
@@ -77,7 +77,7 @@ import {
   visualizationCacheKey,
   writeCacheArtifact,
   writeRun,
-} from '@vecscope/core';
+} from '@vec-scope/core';
 import { ServiceError } from './errors';
 import { normalizeExcludedLineNumbers, participatingRecords } from './run-input';
 

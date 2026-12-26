@@ -6,7 +6,7 @@ VecScope 是一个本地运行、单用户的**向量聚类与分类研究项目
 
 > 真实浏览器端到端验收（2026-12-26，真实本地 Qwen）的证据、数值与截图索引见 [docs/e2e-acceptance.md](docs/e2e-acceptance.md)。**§13 是 ticket/08 的 post-review-fix 最终浏览器验收**（基于 integration `db68190`）：真实浏览器从上传走到发布及 `/test` 结果页，三条留出查询实际命中预期，预测版本显示「暂定 · 训练内诊断（非独立验证）」；§1–§11 是 pre-review-fix 历史证据，§12 是 ticket/07 修复后的真实 Qwen API 级复验。
 >
-> 项目原名为「标注台 / jsonl-labeling-workbench」；改名前的验收截图和记录仍保留旧品牌文字，当前代码、包名与界面统一使用 **VecScope**。
+> 项目原名为「标注台 / jsonl-labeling-workbench」；改名前的验收截图和记录仍保留旧品牌文字。当前项目名与界面显示为 **VecScope**，包名为 `vec-scope`，workspace scope 为 `@vec-scope/*`。
 
 ## 页面与能力
 

@@ -184,16 +184,16 @@ importers:
 
   apps/web:
     dependencies:
-      '@vecscope/api':
+      '@vec-scope/api':
         specifier: workspace:*
         version: link:../../packages/server/api
-      '@vecscope/base':
+      '@vec-scope/base':
         specifier: workspace:*
         version: link:../../packages/client/base
-      '@vecscope/contracts':
+      '@vec-scope/contracts':
         specifier: workspace:*
         version: link:../../packages/server/contracts
-      '@vecscope/ui':
+      '@vec-scope/ui':
         specifier: workspace:*
         version: link:../../packages/client/ui
       lucide-react:
@@ -236,7 +236,7 @@ importers:
 
   packages/client/base:
     dependencies:
-      '@vecscope/contracts':
+      '@vec-scope/contracts':
         specifier: workspace:*
         version: link:../../server/contracts
       swr:
@@ -277,10 +277,10 @@ importers:
 
   packages/server/api:
     dependencies:
-      '@vecscope/contracts':
+      '@vec-scope/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@vecscope/core':
+      '@vec-scope/core':
         specifier: workspace:*
         version: link:../core
       zod:
@@ -303,7 +303,7 @@ importers:
 
   packages/server/core:
     dependencies:
-      '@vecscope/contracts':
+      '@vec-scope/contracts':
         specifier: workspace:*
         version: link:../contracts
       zod:

@@ -1,7 +1,7 @@
 'use client';
 
-import type { RunRecord } from '@vecscope/contracts';
-import { Alert, Badge, Card, CardContent, CardHeader, CardTitle, cn } from '@vecscope/ui';
+import type { RunRecord } from '@vec-scope/contracts';
+import { Alert, Badge, Card, CardContent, CardHeader, CardTitle, cn } from '@vec-scope/ui';
 import { ArrowRight, Boxes, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { formatDateTime, formatPercent } from '../_lib/format';

@@ -5,13 +5,13 @@ import {
   apiRetryRun,
   useRun,
   useRunStream,
-} from '@vecscope/base';
+} from '@vec-scope/base';
 import {
   COMBINED_VECTOR_FORMULA,
   type RunDetail,
   type RunMemberPreview,
   type RunRecord,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import {
   Alert,
   Badge,
@@ -23,7 +23,7 @@ import {
   CardTitle,
   buttonVariants,
   cn,
-} from '@vecscope/ui';
+} from '@vec-scope/ui';
 import {
   ArrowLeft,
   Ban,

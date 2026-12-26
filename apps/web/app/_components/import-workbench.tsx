@@ -1,7 +1,7 @@
 'use client';
 
-import { useSnapshot, useSnapshots } from '@vecscope/base';
-import type { Snapshot } from '@vecscope/contracts';
+import { useSnapshot, useSnapshots } from '@vec-scope/base';
+import type { Snapshot } from '@vec-scope/contracts';
 import {
   Alert,
   Button,
@@ -9,7 +9,7 @@ import {
   CardContent,
   CardHeader,
   EmptyState,
-} from '@vecscope/ui';
+} from '@vec-scope/ui';
 import { ListChecks, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ImportCard } from './import-card';

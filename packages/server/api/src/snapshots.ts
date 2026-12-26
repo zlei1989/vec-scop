@@ -8,7 +8,7 @@ import {
   type SnapshotRecordFinding,
   type SnapshotSummary,
   type ValidationReport,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import {
   SnapshotExistsError,
   discoverFields,
@@ -20,7 +20,7 @@ import {
   readFieldPath,
   readSnapshot as readStoredSnapshot,
   writeSnapshot,
-} from '@vecscope/core';
+} from '@vec-scope/core';
 import { ServiceError } from './errors';
 
 function businessIdOf(data: SnapshotRecord['data'], field: string): string | null {

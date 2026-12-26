@@ -10,7 +10,7 @@ Status: completed
 
 ## Context
 
-- 规格 `.scratch/vecscope/spec.md`，尤其 Testing Decisions 的「完成定义：真实浏览器走到测试结果页」「验收夹具与预期」，以及导出/审计相关决策。
+- 规格 `.scratch/vec-scope/spec.md`，尤其 Testing Decisions 的「完成定义：真实浏览器走到测试结果页」「验收夹具与预期」，以及导出/审计相关决策。
 - 前五票实现所有流程；当前机器 `.venv` + 本地模型已调研就绪（docs/qwen-local-runtime.md）。使用本地 Qwen 服务，不可以用假嵌入完成最终验收。
 - LLM 命名可用通过正常设置接口配置的本地兼容端点（确定性响应也可），不要为了验收在业务代码里写死标签或绕过复核/发布。
 - 本机有浏览器自动化工具；如果没有项目内 Playwright 依赖，可以直接用可用的浏览器 MCP 操作；如写了浏览器验收脚本，放清楚启动方法与结果位置。真实操作证据应可复核。
@@ -30,6 +30,6 @@ Status: completed
 
 ## Resolution
 
-- Merged `ticket/06-export-acceptance` (`b52b08e7b2710e94e55bd2d2bebbb8b46efaface`) into `integration/vecscope` with merge commit `b73f49ae7a585ac4b2f7b07fae738edcf02475b2`. No conflicts.
+- Merged `ticket/06-export-acceptance` (`b52b08e7b2710e94e55bd2d2bebbb8b46efaface`) into `integration/vec-scope` with merge commit `b73f49ae7a585ac4b2f7b07fae738edcf02475b2`. No conflicts.
 - Verified on integration with pnpm 12.4.2: `pnpm install --frozen-lockfile` (lockfile up to date), `pnpm test` (18 files passed / 3 skipped; 78 tests passed / 3 skipped — the 3 real-Qwen smoke tests are opt-in and were not run), `pnpm typecheck` (all workspace projects passed), `pnpm build` (Next.js 16.5.3 production build succeeded, including `/export`, `/api/audit`, `/api/runs/[id]/export`). No listeners on 3084/8765/8790.
 - Acceptance evidence: `docs/e2e-acceptance.md` (real browser + real local Qwen, settings-configured mock LLM for naming only; 26-row fixture, 2 clusters, 24 confirmed / 2 explicitly unlabeled; both held-out payment sentences `classified` with correct labels, weather sentence `unknown`; 4 test records persisted across reload; export/audit/corrections verified). Screenshots, downloaded JSONL and `evidence.json` are in `docs/acceptance-evidence/`; fixture is `fixtures/acceptance.jsonl`. Residual risks and browser-uncovered points are recorded in §11 of the acceptance document.

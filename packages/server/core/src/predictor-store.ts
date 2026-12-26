@@ -7,7 +7,7 @@ import {
   type PredictorVersion,
   type TestJudgement,
   type TestRecord,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 import { createImmutableJsonCollection } from './immutable-json';
 import {
   getCorrectionFile,

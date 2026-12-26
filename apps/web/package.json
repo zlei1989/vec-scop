@@ -1,5 +1,5 @@
 {
-  "name": "@vecscope/web",
+  "name": "@vec-scope/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,10 +10,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@vecscope/api": "workspace:*",
-    "@vecscope/base": "workspace:*",
-    "@vecscope/contracts": "workspace:*",
-    "@vecscope/ui": "workspace:*",
+    "@vec-scope/api": "workspace:*",
+    "@vec-scope/base": "workspace:*",
+    "@vec-scope/contracts": "workspace:*",
+    "@vec-scope/ui": "workspace:*",
     "lucide-react": "^0.500.0",
     "next": "^16.2.7",
     "react": "^19.2.0",

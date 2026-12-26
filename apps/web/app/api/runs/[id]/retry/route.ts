@@ -1,5 +1,5 @@
-import type { RetryRunResponse } from '@vecscope/contracts';
-import { retryRun } from '@vecscope/api';
+import type { RetryRunResponse } from '@vec-scope/contracts';
+import { retryRun } from '@vec-scope/api';
 import { json, route, type RouteContext } from '../../../_lib/http';
 
 export const dynamic = 'force-dynamic';

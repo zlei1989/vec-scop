@@ -13,7 +13,7 @@ import {
   type PredictorThresholds,
   type PredictorValidation,
   type ProtectedPairWarning,
-} from '@vecscope/contracts';
+} from '@vec-scope/contracts';
 
 /**
  * 票 05：冻结在加权组合嵌入空间上的确定性轻量分类器（纯函数，无 IO、无模型调用）。

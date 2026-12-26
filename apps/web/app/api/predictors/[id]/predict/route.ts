@@ -1,5 +1,5 @@
-import { PredictRequestSchema, type PredictResponse } from '@vecscope/contracts';
-import { predictWithPredictor } from '@vecscope/api';
+import { PredictRequestSchema, type PredictResponse } from '@vec-scope/contracts';
+import { predictWithPredictor } from '@vec-scope/api';
 import { json, readSchema, route, type RouteContext } from '../../../_lib/http';
 
 export const dynamic = 'force-dynamic';

@@ -9,7 +9,7 @@ import {
   predictWithPredictor,
   publishPredictor,
   waitForRunToFinish,
-} from '@vecscope/api';
+} from '@vec-scope/api';
 import { isolateDataDir } from './helpers';
 
 /**

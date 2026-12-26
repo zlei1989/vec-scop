@@ -1,7 +1,7 @@
 'use client';
 
-import { apiImportSnapshot } from '@vecscope/base';
-import type { Snapshot } from '@vecscope/contracts';
+import { apiImportSnapshot } from '@vec-scope/base';
+import type { Snapshot } from '@vec-scope/contracts';
 import {
   Alert,
   Button,
@@ -14,7 +14,7 @@ import {
   Label,
   Textarea,
   cn,
-} from '@vecscope/ui';
+} from '@vec-scope/ui';
 import { ArrowRight, FileText, FolderOpen, Loader2, UploadCloud } from 'lucide-react';
 import {
   useRef,

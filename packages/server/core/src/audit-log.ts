@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SystemAuditEventSchema, type SystemAuditEvent } from '@vecscope/contracts';
+import { SystemAuditEventSchema, type SystemAuditEvent } from '@vec-scope/contracts';
 import { atomicWrite } from './fs-safe';
 import { getAuditLogDir, getDataDir } from './paths';
 
@@ -9,7 +9,7 @@ import { getAuditLogDir, getDataDir } from './paths';
  *
  * `data/audit-log/<aud_id>.json` —— 每个事件写一次，永不改写。
  * 复核/拆分/保护等人工动作仍保存在 `data/reviews/<snapshotId>.json` 的 `audit` 数组。
- * API 层（@vecscope/api 的 getAuditLog）会把两者合并成统一视图。
+ * API 层（@vec-scope/api 的 getAuditLog）会把两者合并成统一视图。
  */
 
 export function writeSystemAuditEvent(

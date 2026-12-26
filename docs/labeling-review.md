@@ -14,7 +14,7 @@
 - **单向依赖不变**：浏览器只访问 Next 路由。密钥只在服务端 `getLlmConnection()` 中使用；复核视图、建议记录、审计里都没有 API Key。
 - **没有大数组**：嵌入、坐标、HDBSCAN 标签仍从原有 `data/cache/` 制品按需读取；复核文件只存 ≤10 条样本文本与少量元数据。
 
-### 1.1 `ReviewState`（落盘，`@vecscope/contracts` 的 `ReviewStateSchema`）
+### 1.1 `ReviewState`（落盘，`@vec-scope/contracts` 的 `ReviewStateSchema`）
 
 ```ts
 {
@@ -41,7 +41,7 @@
 ```
 
 - `revision` 每次落盘递增；`updatedAt` 为最后写入时间。
-- 样本、建议、标签/覆写、审计全部由 `@vecscope/core` 的 `readReviewState(snapshotId)` / `writeReviewState(state)` 原子读写；路径由 `getReviewFile(snapshotId)` 给出。运行不存在/快照不存在由 API 层抛 `ServiceError`。
+- 样本、建议、标签/覆写、审计全部由 `@vec-scope/core` 的 `readReviewState(snapshotId)` / `writeReviewState(state)` 原子读写；路径由 `getReviewFile(snapshotId)` 给出。运行不存在/快照不存在由 API 层抛 `ServiceError`。
 - **不要**从 `suggestion` 或 `attempts` 推最终标签：只有 `clusters[*].labelId` 与 `rowOverrides` 生效。
 
 ### 1.2 标签实体与同名规则
@@ -74,7 +74,7 @@ LabelDefinition = {
 
 ### 1.4 最终标签解析（05/06 与导出使用）
 
-`getEffectiveLabels(runId)`（`@vecscope/api`）按当前运行读取所有聚类行并返回 `EffectiveLabelAssignment[]`：
+`getEffectiveLabels(runId)`（`@vec-scope/api`）按当前运行读取所有聚类行并返回 `EffectiveLabelAssignment[]`：
 
 | 优先级 | 来源 | 条件 | `source` | 标记 |
 |---|---|---|---|---|
@@ -165,7 +165,7 @@ LabelDefinition = {
 
 ## 5. 对 04/05 的交接（摘要）
 
-- **读取入口**：`@vecscope/api` 导出 `getRunReview(runId)`、`getRunAudit(runId)`、`getEffectiveLabels(runId)`、`applyReviewAction(runId, action)`；`@vecscope/core` 导出 `readReviewState/writeReviewState/createEmptyReviewState/getReviewFile`；契约在 `@vecscope/contracts` 的 `LabelDefinition`、`ClusterReviewState`、`SuggestionAttempt`、`ReviewState`、`RunReviewView`、`EffectiveLabelAssignment`、`ReviewActionSchema`。
+- **读取入口**：`@vec-scope/api` 导出 `getRunReview(runId)`、`getRunAudit(runId)`、`getEffectiveLabels(runId)`、`applyReviewAction(runId, action)`；`@vec-scope/core` 导出 `readReviewState/writeReviewState/createEmptyReviewState/getReviewFile`；契约在 `@vec-scope/contracts` 的 `LabelDefinition`、`ClusterReviewState`、`SuggestionAttempt`、`ReviewState`、`RunReviewView`、`EffectiveLabelAssignment`、`ReviewActionSchema`。
 - **04 可扩展的位置**：`ReviewActionSchema`（加 split/protect 动作）、`RunReviewState`/`ClusterReviewState`（加子组与保护对，建议 bump `schemaVersion` 或加可选字段的迁移）、`getEffectiveLabels`（在 override 之后、cluster 之前插子组规则）。锚点/种子应引用 `lineNumber`；样本与成员信息已有读取入口。保护对的冲突检查需额外读取 `HdbscanAssignmentsArtifact`（或 `RunDetail.points` 的 `cluster`）与 `getEffectiveLabels`。
 - **05 用最终标签**：`getEffectiveLabels(runId)` 就是「已接受簇标签 + 行级覆写」的逐行结果；`labelId != null` 且非 `explicitlyUnclassified` 的行可作确认训练集（04 加子组后沿用同一函数）。被拒绝的标签不在 `labels` 中，未接受建议只在 `attempts` 里且 `reviewStatus='draft'|'rejected'|'superseded'`。样本文本用 `ReviewSample.text`（与运行视角一致）；如需原始记录/视角嵌入，继续用现有 `readSnapshot` 与缓存制品，不要用 LLM 在线分类。
 - **重跑语义**：新 run 的 `clusters[*].labelId` 初始为空（旧簇标签不自动套）；`rowOverrides` 与 `labels` 是数据集级仍存在；`getEffectiveLabels(newRunId)` 会按新簇+旧覆写重新解析。04 的保护对/子组重评需要在同一状态上实现。
@@ -228,7 +228,7 @@ ProtectedPair = {
 
 ## 7.2 最终标签解析（05/06 唯一入口）
 
-`getEffectiveLabels(runId)`（`@vecscope/api`）现在按以下优先级逐行解析，每条记录仍最多一个 `labelId`：
+`getEffectiveLabels(runId)`（`@vec-scope/api`）现在按以下优先级逐行解析，每条记录仍最多一个 `labelId`：
 
 | 优先级 | 来源 `source` | 条件 |
 |---|---|---|
@@ -244,7 +244,7 @@ ProtectedPair = {
 
 ## 7.3 种子拆分
 
-- **预览**（只读、无副作用）：`previewRunSplit(runId, { clusterId, sides })`（`@vecscope/api`）或 `POST /api/runs/[id]/split-preview`，请求 `SplitPreviewRequestSchema`，响应 `{ preview: SplitPreview }`。
+- **预览**（只读、无副作用）：`previewRunSplit(runId, { clusterId, sides })`（`@vec-scope/api`）或 `POST /api/runs/[id]/split-preview`，请求 `SplitPreviewRequestSchema`，响应 `{ preview: SplitPreview }`。
   预览**不会**创建标签、子组或写审计；`revision` 不变。
 - **确认**：`POST /api/runs/[id]/review` 的 `apply-split` 动作（`{ action:'apply-split', clusterId, sides, note? }`）。
   确认时用同一输入重新计算同一分区（确定性），随后才写状态。
@@ -278,7 +278,7 @@ ProtectedPair = {
 
 ## 7.5 共享硬冲突检查（05 发布前调用）
 
-**入口（`@vecscope/api`，均为只读计算 + 懒初始化当前运行状态）：**
+**入口（`@vec-scope/api`，均为只读计算 + 懒初始化当前运行状态）：**
 
 ```ts
 getEffectiveLabels(runId): EffectiveLabelAssignment[]

@@ -1,4 +1,4 @@
-import type { SnapshotResponse } from '@vecscope/contracts';
+import type { SnapshotResponse } from '@vec-scope/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { POST as postSnapshot } from '../app/api/snapshots/route';
 import { isolateDataDir, jsonRequest, readJson } from './helpers';

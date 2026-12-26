@@ -1,5 +1,5 @@
-import type { LlmSettingsResponse } from '@vecscope/contracts';
-import { getLlmConnection } from '@vecscope/api';
+import type { LlmSettingsResponse } from '@vec-scope/contracts';
+import { getLlmConnection } from '@vec-scope/api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as getLlmSettings, PUT as putLlmSettings } from '../app/api/settings/llm/route';
 import { isolateDataDir, jsonRequest, readJson } from './helpers';

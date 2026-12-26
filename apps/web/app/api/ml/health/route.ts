@@ -1,5 +1,5 @@
-import type { MlHealthResponse } from '@vecscope/contracts';
-import { getMlHealthView } from '@vecscope/api';
+import type { MlHealthResponse } from '@vec-scope/contracts';
+import { getMlHealthView } from '@vec-scope/api';
 import { json, route } from '../../_lib/http';
 
 export const dynamic = 'force-dynamic';

@@ -1,4 +1,4 @@
-import type { ApiErrorResponse } from '@vecscope/contracts';
+import type { ApiErrorResponse } from '@vec-scope/contracts';
 
 export class HttpError extends Error {
   constructor(

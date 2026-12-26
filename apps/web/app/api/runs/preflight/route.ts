@@ -1,5 +1,5 @@
-import { RunPreflightReportSchema, RunPreflightRequestSchema } from '@vecscope/contracts';
-import { preflightRun } from '@vecscope/api';
+import { RunPreflightReportSchema, RunPreflightRequestSchema } from '@vec-scope/contracts';
+import { preflightRun } from '@vec-scope/api';
 import { json, readSchema, route } from '../../_lib/http';
 
 export const dynamic = 'force-dynamic';

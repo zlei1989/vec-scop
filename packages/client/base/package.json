@@ -1,5 +1,5 @@
 {
-  "name": "@vecscope/base",
+  "name": "@vec-scope/base",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@vecscope/contracts": "workspace:*",
+    "@vec-scope/contracts": "workspace:*",
     "swr": "^2.3.0"
   },
   "devDependencies": {

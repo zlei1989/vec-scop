@@ -10,7 +10,7 @@ Status: completed
 
 ## Context
 
-- 规格 `.scratch/vecscope/spec.md`：User Stories 30–40、Implementation Decisions 的预测版本/预测判定/自由输入与字段一致性/证据与边界提示/人工判定与纠错池，以及 Testing Decisions：最终浏览器验收将重点使用本页。
+- 规格 `.scratch/vec-scope/spec.md`：User Stories 30–40、Implementation Decisions 的预测版本/预测判定/自由输入与字段一致性/证据与边界提示/人工判定与纠错池，以及 Testing Decisions：最终浏览器验收将重点使用本页。
 - 01–04 已提供设置、聚类与加权嵌入、已确认标签/拆分/锚点/保护检查、数据行文本。复用同一文本视角构造、同一本地 Qwen 嵌入与同一权重组合方式，**不得使用 UMAP 坐标或 HDBSCAN cluster ID 直接分类，也不能用 LLM 做在线分类**。
 
 ## Scope
@@ -28,6 +28,6 @@ Status: completed
 
 ## Resolution
 
-- Merged `ticket/05-predictor-test` (f8601abffc5026853acbcb1765cb6115ab016781) into `integration/vecscope` with merge commit `8573d64453b9c6c616dee7aa30ac2cae6c046065`. No conflicts.
+- Merged `ticket/05-predictor-test` (f8601abffc5026853acbcb1765cb6115ab016781) into `integration/vec-scope` with merge commit `8573d64453b9c6c616dee7aa30ac2cae6c046065`. No conflicts.
 - Verified on integration with pnpm 12.4.2: `pnpm install --frozen-lockfile` (lockfile up to date), `pnpm test` (17 files passed, 2 skipped; 72 tests passed, 2 skipped — the real-Qwen smoke tests are opt-in and were not run), `pnpm typecheck` (all packages), `pnpm build` (Next.js 16.5.3 production build succeeded). No listeners on 13085/18766/3084/8765.
 - Handoff docs: `docs/predictor-test.md` (predictor data structure, publish/predict/feedback APIs, `/test` workbench and data locations).
