@@ -1,4 +1,4 @@
-# JSONL 分类打标与测试工作台
+# VecScope 规格：向量聚类与分类工作台
 
 Status: ready-for-agent
 
